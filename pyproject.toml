@@ -3,10 +3,11 @@ name = "partslib"
 version = "0.0.0"
 description = "Personal single-source KiCad parts library with a local dashboard"
 requires-python = ">=3.11"
-dependencies = ["pyyaml", "fastapi", "uvicorn", "jinja2"]
+dependencies = ["pyyaml", "fastapi", "uvicorn", "jinja2", "python-multipart"]
 
 [project.optional-dependencies]
-dev = ["pytest", "httpx"]
+# anthropic: the verify tests use a fake client but still import the SDK.
+dev = ["pytest", "httpx", "anthropic>=2.6"]
 # Fetching parts from LCSC/EasyEDA. easyeda2kicad is AGPL-3.0, so partslib only runs it as a program.
 import = ["easyeda2kicad==1.0.1"]
 # Automatic datasheet checks with Claude (`partslib verify`).

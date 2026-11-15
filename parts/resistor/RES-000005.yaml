@@ -19,7 +19,7 @@ mpns:
 - manufacturer: UNI-ROYAL
   mpn: 0603WAF4302T5E
   lcsc: C23172
-  lifecycle: unknown
+  lifecycle: active
   verified: 2026-11-15
 supersedes: null
 superseded_by: null

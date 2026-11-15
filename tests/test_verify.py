@@ -80,15 +80,15 @@ def test_a_part_that_matches_its_datasheet_is_released_with_its_evidence(draft):
     assert commits(draft) == before + 1
     assert sorted(last_commit_files(draft)) == [RESISTOR, "verification/RES-000123.yaml"]
     part = yaml.safe_load((draft / RESISTOR).read_text(encoding="utf-8"))
-    assert part["status"] == "released" and part["checked_by"].startswith("datasheet-check (claude-opus-5-5)")
+    assert part["status"] == "released" and part["checked_by"].startswith("datasheet-check (claude-haiku-5-5)")
     evidence = yaml.safe_load((draft / "verification/RES-000123.yaml").read_text(encoding="utf-8"))
-    assert evidence["model"] == "claude-opus-5-5" and all(c["outcome"] == "pass" for c in evidence["checks"])
+    assert evidence["model"] == "claude-haiku-5-5" and all(c["outcome"] == "pass" for c in evidence["checks"])
     assert check_library(draft, include_build_dir=False)[1] == []
 
 
-def test_haiku_reads_the_datasheet_without_fallback(draft):
-    claude = FakeClaude(model="claude-haiku-5-5")
-    result = verify.verify(draft, "RES-000123", client=claude, release=False, model="claude-haiku-5-5")
+def test_haiku_reads_the_datasheet_by_default_without_fallback(draft):
+    claude = FakeClaude()
+    result = verify.verify(draft, "RES-000123", client=claude, release=False)
     [request] = claude.requests
     assert request["model"] == "claude-haiku-5-5"
     assert "fallbacks" not in request and "betas" not in request, "Haiku 5.5 rejects a fallback list and ignores the default"
@@ -96,8 +96,8 @@ def test_haiku_reads_the_datasheet_without_fallback(draft):
 
 
 def test_the_request_asks_for_structured_facts_with_fallback_and_caching(draft):
-    claude = FakeClaude()
-    verify.verify(draft, "RES-000123", client=claude, release=False)
+    claude = FakeClaude(model="claude-opus-5-5")
+    verify.verify(draft, "RES-000123", client=claude, release=False, model="claude-opus-5-5")
     [request] = claude.requests
     assert request["model"] == "claude-opus-5-5"
     assert request["fallbacks"] == "default" and request["betas"] == ["server-side-fallback-2026-07-01"]

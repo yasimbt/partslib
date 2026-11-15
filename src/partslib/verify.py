@@ -25,8 +25,8 @@ from partslib import edit, kicadgen, sexpr
 from partslib.check import Assets, check_records
 from partslib.library import Category, load_categories, part_paths
 
-MODEL = "claude-opus-5-5"
-MODELS = ("claude-opus-5-5", "claude-haiku-5-5")  # Haiku 5.5 is the cheapest
+MODEL = "claude-haiku-5-5"  # the cheapest; the user chose it as the default on 2026-11-15
+MODELS = ("claude-haiku-5-5", "claude-opus-5-5")
 # Models the API can reroute to another model when they decline; Haiku 5.5 has no fallback.
 FALLBACK_MODELS = {"claude-opus-5-5"}
 PAD_TOLERANCE_MM = 0.25  # pad size and pad-to-pad spacing: manufacturer and IPC patterns differ a little

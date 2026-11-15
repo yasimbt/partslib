@@ -80,8 +80,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     verify_parser.add_argument("ipns", nargs="*", metavar="IPN", help="parts to check (default: every draft)")
     verify_parser.add_argument("--no-release", action="store_true", help="report only; release nothing")
-    verify_parser.add_argument("--model", default="claude-opus-5-5", choices=("claude-opus-5-5", "claude-haiku-5-5"),
-                               help="model that reads the datasheet (claude-haiku-5-5 is the cheapest)")
+    verify_parser.add_argument("--model", default="claude-haiku-5-5", choices=("claude-haiku-5-5", "claude-opus-5-5"),
+                               help="model that reads the datasheet (default: claude-haiku-5-5, the cheapest)")
 
     vendor_parser = subparsers.add_parser(
         "vendor", help="Copy a board's library parts into its lib/ folder, so it opens without partslib"

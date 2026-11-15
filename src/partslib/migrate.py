@@ -208,6 +208,9 @@ def plan(root: Path, board: Board) -> list[Group]:
             current_ipns={u[0].fields.get("IPN", "").strip() for u in members},
             category=category, params=params,
         )
+        # The stored confirmation holds match_fields, whose MPN may be inferred from the value (ICs and
+        # other MPN-named parts), so the group is known by the same fields or it is never found again.
+        group.key = key = group_key(group.match_fields)
         normalised = _normalise(categories[category], params)
         candidates: list[tuple[set[str], str]] = []
         if mpn:
@@ -261,8 +264,12 @@ def confirm(root: Path, board_name: str, matches: list[tuple[Group, str]]) -> tu
             raise ValueError(f"no part {ipn}")
     path = f"migrations/{board_name}.yaml"
     replaced = {group.key for group, _ipn in matches}
-    existing = [m for m in load_confirmations(root, board_name)
-                if group_key({k: str(m.get(k, "")) for k in ("lib_id", "value", "footprint", "mpn", "lcsc")}) not in replaced]
+    kept: dict[str, dict] = {}  # one entry per group, the latest; older files may hold repeats
+    for m in load_confirmations(root, board_name):
+        key = group_key({k: str(m.get(k, "")) for k in ("lib_id", "value", "footprint", "mpn", "lcsc")})
+        if key not in replaced:
+            kept[key] = m
+    existing = list(kept.values())
     for group, ipn in matches:
         existing.append({**group.match_fields, "ipn": ipn, "designators": " ".join(group.references), "confirmed": date.today()})
     existing.sort(key=lambda m: (str(m["ipn"]), str(m["lib_id"]), str(m["value"])))

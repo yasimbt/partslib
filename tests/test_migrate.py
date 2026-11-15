@@ -174,3 +174,22 @@ def test_dev1_0603_passives_match_the_library_by_mpn():
     assert len(passives) == 11
     assert all(g.suggestion and g.suggestion["how"] == "same MPN" for g in passives)
     assert sum(len(g.references) for g in passives) == 100
+
+
+def test_a_group_whose_mpn_comes_from_its_value_stays_confirmed(repo, board):
+    """ICs often carry their part number only as the value. The confirmation stores that inferred MPN,
+    so the group must be keyed by it too, or the match is never found and confirming again repeats it."""
+    import dataclasses
+
+    parsed = load_board("demo", Source(board, None))
+    as_ic = [dataclasses.replace(p, reference=p.reference.replace("R", "U"), value="LM358D", fields={})
+             if not p.power else p for p in parsed.placements]
+    ic_board = dataclasses.replace(parsed, placements=as_ic)
+    [group] = [g for g in migrate.plan(repo, ic_board) if g.category == "ic"]
+    assert group.mpn == "LM358D" and group.status == "unmatched"
+    for _ in range(2):
+        path, data = migrate.confirm(repo, "demo", [(group, "RES-000123")])
+        write(repo, path, data.decode("utf-8"))
+    assert len(yaml.safe_load((repo / path).read_text(encoding="utf-8"))["matches"]) == 1
+    [again] = [g for g in migrate.plan(repo, ic_board) if g.category == "ic"]
+    assert again.key == group.key and again.status == "confirmed" and again.confirmed == "RES-000123"

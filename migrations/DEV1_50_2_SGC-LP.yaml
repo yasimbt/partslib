@@ -58,6 +58,14 @@ matches:
   ipn: DIO-000001
   designators: D12 D13 D14 D15 D17 D18
   confirmed: 2026-11-15
+- lib_id: AKL_SYMBOL_DIR:D_Schottky_Generic
+  value: SDM03U40-7
+  footprint: Diode_SMD_AKL:D_SOD-523
+  mpn: SDM03U40-7
+  lcsc: ''
+  ipn: DIO-000001
+  designators: D12 D13 D14 D15 D17 D18
+  confirmed: 2026-11-15
 - lib_id: Power_Management:EPC23102
   value: EPC23108
   footprint: Package_DFN_QFN:EPC_QFN-13-3EP_3.5x5mm_P0.5mm

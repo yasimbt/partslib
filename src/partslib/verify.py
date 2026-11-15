@@ -84,7 +84,7 @@ SCHEMA = {
         "land_pattern": {
             "type": "object",
             "additionalProperties": False,
-            "required": ["stated", "page", "pads", "spacing_stated", "center_spacing_mm", "pitch_stated", "pitch_mm", "notes"],
+            "required": ["stated", "page", "pads", "spacing_stated", "center_spacing_mm", "gap_stated", "gap_mm", "pitch_stated", "pitch_mm", "notes"],
             "properties": {
                 "stated": {"type": "boolean", "description": "Does the datasheet give a recommended land pattern (PCB pads) for this package?"},
                 "page": {"type": "integer"},
@@ -100,6 +100,8 @@ SCHEMA = {
                 },
                 "spacing_stated": {"type": "boolean"},
                 "center_spacing_mm": {"type": "number", "description": "For two-pad parts: distance between the two pad centres"},
+                "gap_stated": {"type": "boolean"},
+                "gap_mm": {"type": "number", "description": "For two-pad parts: edge-to-edge gap between the two pads, as the datasheet gives it"},
                 "pitch_stated": {"type": "boolean"},
                 "pitch_mm": {"type": "number", "description": "For multi-pin parts: centre-to-centre distance between adjacent pins"},
                 "notes": {"type": "string"},
@@ -182,6 +184,8 @@ class Pad:
     y: float
     width: float
     length: float  # sorted: width <= length, so rotation does not matter
+    size_x: float = 0.0  # the pad's extent along the footprint's x and y axes, after its rotation
+    size_y: float = 0.0
 
 
 def footprint_pads(footprint_text: str) -> list[Pad]:
@@ -192,7 +196,9 @@ def footprint_pads(footprint_text: str) -> list[Pad]:
         if not number or at is None or size is None:
             continue
         a, b = float(size[1]), float(size[2])
-        pads.append(Pad(number, float(at[1]), float(at[2]), min(a, b), max(a, b)))
+        angle = float(at[3]) % 180 if len(at) > 3 else 0.0
+        sx, sy = (b, a) if angle == 90 else (a, b)
+        pads.append(Pad(number, float(at[1]), float(at[2]), min(a, b), max(a, b), sx, sy))
     return pads
 
 
@@ -216,7 +222,8 @@ def _question(record, category: Category, pin_count: int) -> str:
         lines.append("3. Pins: report stated=false; a two-terminal part has no pin table to check.")
     lines.append(
         "4. The recommended land pattern (PCB pad layout) for this package, if the datasheet gives one: "
-        "each distinct pad size in mm, and either the centre-to-centre spacing of the two pads or the pin pitch."
+        "each distinct pad size in mm, and for two pads the centre-to-centre spacing or the edge-to-edge gap between them, "
+        "whichever the datasheet states, or for more pins the pin pitch."
     )
     return "\n".join(lines)
 
@@ -320,6 +327,26 @@ def _clean(value: str) -> str:
     return value.replace("±", "").replace("+/-", "").strip()
 
 
+def _loose(text: str) -> str:
+    """A pattern for `text` that also matches it with hyphens or spaces added or left out between its
+    parts, so SOT-23-5 matches SOT23-5. Two numbers stay apart: SOT-23-5 never matches SOT-235."""
+    tokens = re.findall(r"[A-Z]+|[0-9]+(?:\.[0-9]+)?|[^A-Z0-9\s_-]", text.upper())
+    pattern = ""
+    for i, token in enumerate(tokens):
+        if i:
+            both_numbers = token[0].isdigit() and tokens[i - 1][0].isdigit()
+            pattern += r"[\s_-]+" if both_numbers else r"[\s_-]?"
+        pattern += re.escape(token)
+    return pattern
+
+
+def pad_gap(a: Pad, b: Pad) -> float:
+    """Edge-to-edge gap between two pads along the line joining their centres."""
+    distance = math.dist((a.x, a.y), (b.x, b.y))
+    ux, uy = abs(b.x - a.x) / distance, abs(b.y - a.y) / distance
+    return distance - (ux * a.size_x + uy * a.size_y) / 2 - (ux * b.size_x + uy * b.size_y) / 2
+
+
 def compare_values(record, category: Category, facts: dict) -> list[Check]:
     stated = {v.get("param"): v for v in facts.get("values", []) if isinstance(v, dict)}
     checks = []
@@ -335,7 +362,7 @@ def compare_values(record, category: Category, facts: dict) -> list[Check]:
         try:
             if param.kind == "text":
                 theirs = theirs_text.strip().upper()
-                same = str(ours) == theirs or re.search(rf"(?<![0-9A-Z]){re.escape(str(ours))}(?![0-9A-Z])", theirs) is not None
+                same = str(ours) == theirs or re.search(rf"(?<![0-9A-Z]){_loose(str(ours))}(?![0-9A-Z])", theirs) is not None
             elif param.kind == "choice":
                 theirs = param.normalise(re.sub(r"[\s-]+", "_", theirs_text.strip()))
                 same = theirs == ours
@@ -395,8 +422,13 @@ def compare_footprint(pads: list[Pad], facts: dict) -> list[Check]:
             theirs = float(land.get("center_spacing_mm", 0))
             outcome = "pass" if abs(ours - theirs) <= PAD_TOLERANCE_MM else "fail"
             checks.append(Check("footprint pad spacing", outcome, f"footprint {ours:.3f} mm, datasheet {theirs} mm", page))
+        elif land.get("gap_stated"):
+            ours = pad_gap(pads[0], pads[1])
+            theirs = float(land.get("gap_mm", 0))
+            outcome = "pass" if abs(ours - theirs) <= PAD_TOLERANCE_MM else "fail"
+            checks.append(Check("footprint pad gap", outcome, f"footprint {ours:.3f} mm, datasheet {theirs} mm", page))
         else:
-            checks.append(Check("footprint pad spacing", "unknown", "the datasheet does not give the pad spacing", page))
+            checks.append(Check("footprint pad spacing", "unknown", "the datasheet gives neither the pad spacing nor the gap", page))
     elif land.get("pitch_stated"):
         distances = [math.dist((a.x, a.y), (b.x, b.y)) for i, a in enumerate(pads) for b in pads[i + 1:]]
         ours = min(d for d in distances if d > 0.01)

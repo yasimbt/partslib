@@ -35,7 +35,8 @@ def facts(**overrides) -> dict:
         ],
         "pins": {"stated": False, "page": 0, "pins": []},
         "land_pattern": {"stated": True, "page": 5, "pads": [{"count": 2, "width_mm": 0.9, "length_mm": 0.9}],
-                         "spacing_stated": True, "center_spacing_mm": 1.6, "pitch_stated": False, "pitch_mm": 0, "notes": ""},
+                         "spacing_stated": True, "center_spacing_mm": 1.6, "gap_stated": False, "gap_mm": 0,
+                         "pitch_stated": False, "pitch_mm": 0, "notes": ""},
     }
     base.update(overrides)
     return base
@@ -164,7 +165,8 @@ def test_pins_are_compared_for_parts_with_more_than_two():
 def test_pitch_is_compared_for_multi_pin_footprints():
     pads = [verify.Pad(str(i + 1), i * 0.5, 0, 0.3, 1.5) for i in range(8)]
     land = {"stated": True, "page": 9, "pads": [{"count": 8, "width_mm": 0.3, "length_mm": 1.5}],
-            "spacing_stated": False, "center_spacing_mm": 0, "pitch_stated": True, "pitch_mm": 0.5, "notes": ""}
+            "spacing_stated": False, "center_spacing_mm": 0, "gap_stated": False, "gap_mm": 0,
+            "pitch_stated": True, "pitch_mm": 0.5, "notes": ""}
     assert {c.name: c.outcome for c in verify.compare_footprint(pads, {"land_pattern": land})}["footprint pitch"] == "pass"
     wrong = {**land, "pitch_mm": 0.65}
     assert {c.name: c.outcome for c in verify.compare_footprint(pads, {"land_pattern": wrong})}["footprint pitch"] == "fail"
@@ -274,3 +276,60 @@ def test_question_prints_what_to_report_and_where_the_datasheet_is(draft, monkey
 def test_facts_and_question_take_exactly_one_part(draft, capsys):
     assert main(["--root", str(draft), "verify", "--question"]) == 2
     assert "exactly one IPN" in capsys.readouterr().err
+
+
+# --- Pad gap and loose text matching -----------------------------------------------------------------
+
+def two_pad_land(**overrides) -> dict:
+    land = {"stated": True, "page": 5, "pads": [{"count": 2, "width_mm": 0.9, "length_mm": 0.95}],
+            "spacing_stated": False, "center_spacing_mm": 0, "gap_stated": False, "gap_mm": 0,
+            "pitch_stated": False, "pitch_mm": 0, "notes": ""}
+    return {"land_pattern": {**land, **overrides}}
+
+
+C_0603 = [verify.Pad("1", -0.775, 0, 0.9, 0.95, 0.9, 0.95), verify.Pad("2", 0.775, 0, 0.9, 0.95, 0.9, 0.95)]
+
+
+def footprint_outcomes(pads, facts) -> dict[str, str]:
+    return {c.name: c.outcome for c in verify.compare_footprint(pads, facts)}
+
+
+def test_a_stated_pad_gap_is_compared_with_the_gap_between_the_footprint_pads():
+    assert verify.pad_gap(*C_0603) == pytest.approx(0.65)
+    assert footprint_outcomes(C_0603, two_pad_land(gap_stated=True, gap_mm=0.7))["footprint pad gap"] == "pass"
+    assert footprint_outcomes(C_0603, two_pad_land(gap_stated=True, gap_mm=1.2))["footprint pad gap"] == "fail"
+    assert footprint_outcomes(C_0603, two_pad_land())["footprint pad spacing"] == "unknown"
+
+
+def test_a_stated_centre_spacing_still_wins_over_a_gap():
+    facts = two_pad_land(spacing_stated=True, center_spacing_mm=1.55, gap_stated=True, gap_mm=5.0)
+    outcomes = footprint_outcomes(C_0603, facts)
+    assert outcomes["footprint pad spacing"] == "pass" and "footprint pad gap" not in outcomes
+
+
+def test_the_gap_uses_each_pads_extent_after_rotation():
+    text = """(footprint "X" (pad "1" smd rect (at 0 -1 90) (size 1.5 0.5) (layers "F.Cu"))
+                              (pad "2" smd rect (at 0 1 270) (size 1.5 0.5) (layers "F.Cu")))"""
+    pads = verify.footprint_pads(text)
+    assert [(p.size_x, p.size_y) for p in pads] == [(0.5, 1.5), (0.5, 1.5)]
+    assert verify.pad_gap(*pads) == pytest.approx(0.5)  # 2 mm apart, each 1.5 mm long along y
+
+
+def test_unequal_pads_give_the_gap_between_their_facing_edges():
+    big, small = verify.Pad("1", -1.26, 0, 2.54, 2.67, 2.67, 2.54), verify.Pad("2", 1.26, 0, 0.762, 1.27, 0.762, 1.27)
+    assert verify.pad_gap(big, small) == pytest.approx(2.52 - 2.67 / 2 - 0.762 / 2)
+
+
+@pytest.mark.parametrize("ours, theirs, same", [
+    ("SOT-23-5", "SOT23-5", True),
+    ("SOT23-5", "SOT-23-5", True),
+    ("SOT-23-5", "DDC 封装 SOT23-5（顶视图）", True),
+    ("0603", "0603 (1608)", True),
+    ("0603", "06031608", False),
+    ("SOT-23-5", "SOT-23-6", False),
+    ("SOT-23-5", "SOT-235", False),
+    ("QFN-13-3EP 3.5X5MM", "QFN 3.5 X 5 MM", False),
+])
+def test_text_values_match_with_or_without_separators(ours, theirs, same):
+    pattern = rf"(?<![0-9A-Z]){verify._loose(ours)}(?![0-9A-Z])"
+    assert (re.search(pattern, theirs.upper()) is not None) is same

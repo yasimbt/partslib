@@ -14,6 +14,6 @@ mpns:
 - manufacturer: Texas Instruments
   mpn: REF2025AIDDCR
   lcsc: C962078
-  lifecycle: unknown
+  lifecycle: active
   verified: 2026-11-15
 notes: Imported from KiCad's libraries

@@ -1,0 +1,40 @@
+ipn: IC-000002
+checked: 2026-11-15
+method: 'datasheet-check: claude-code (claude-opus-5-5) extracts, partslib compares'
+model: claude-code (claude-opus-5-5)
+datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_2303021000_Texas-Instruments-REF2025AIDDCR_C962078.pdf
+datasheet_sha256: f4823701db618edf278220f39a20f70b9d0959e98fbe20bf988d5ca062a24b54
+tolerances_mm:
+  pad: 0.25
+  pitch: 0.02
+checks:
+- name: datasheet covers the MPN
+  outcome: pass
+  detail: REF2025AIDDCR
+  page: 28
+  quote: REF2025AIDDCR Active Production SOT-23-THIN (DDC) | 5 3000 | LARGE T&R
+- name: value package
+  outcome: pass
+  detail: SOT-23-5 matches 'SOT23-5'
+  page: 4
+  quote: 图 5-1. DDC 封装 SOT23-5（顶视图）
+- name: pins
+  outcome: pass
+  detail: all 5 pin numbers match
+  page: 4
+  quote: ''
+- name: footprint pad count
+  outcome: pass
+  detail: 5 pads
+  page: 35
+  quote: ''
+- name: footprint pad size
+  outcome: pass
+  detail: 5 × 0.6×1.1 mm within 0.25 mm
+  page: 35
+  quote: ''
+- name: footprint pitch
+  outcome: pass
+  detail: footprint 0.950 mm, datasheet 0.95 mm
+  page: 35
+  quote: ''

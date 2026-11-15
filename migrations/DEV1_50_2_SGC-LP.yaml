@@ -34,6 +34,14 @@ matches:
   ipn: CAP-000004
   designators: C9 C82 C83 C84 C85
   confirmed: 2026-11-15
+- lib_id: JLCPCB_SYMBOL_DIR:0603,1uF
+  value: 1uF
+  footprint: JLCPCB:C_0603
+  mpn: CL10A105KB8NNNC
+  lcsc: C15849
+  ipn: CAP-000005
+  designators: C47 C51 C55 C67 C71
+  confirmed: 2026-11-15
 - lib_id: JLCPCB_SYMBOL_DIR:0603,2.2uF
   value: 2.2uF
   footprint: JLCPCB:C_0603

@@ -18,7 +18,7 @@ mpns:
 - manufacturer: FH (Guangdong Fenghua Advanced Tech)
   mpn: 0603B103K500NT
   lcsc: C57112
-  lifecycle: unknown
+  lifecycle: active
   verified: 2026-11-15
 supersedes: null
 superseded_by: null

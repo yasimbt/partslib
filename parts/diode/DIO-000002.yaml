@@ -14,6 +14,6 @@ mpns:
 - manufacturer: Vishay
   mpn: SS2PH10-M3/84A
   lcsc: C77393
-  lifecycle: unknown
+  lifecycle: active
   verified: 2026-11-15
 notes: Imported from LCSC C77393 via EasyEDA

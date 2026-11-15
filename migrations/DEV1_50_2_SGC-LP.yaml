@@ -10,3 +10,11 @@ matches:
   ipn: CAP-000002
   designators: C1 C2 C13 C14 C21 C22 C29 C30 C37 C38 C48 C52 C56 C68 C72
   confirmed: 2026-11-15
+- lib_id: JLCPCB-Capacitors:0603,100nF
+  value: 100nF
+  footprint: PCM_JLCPCB:C_0603
+  mpn: CC0603KRX7R9BB104
+  lcsc: C14663
+  ipn: CAP-000004
+  designators: C9 C82 C83 C84 C85
+  confirmed: 2026-11-15

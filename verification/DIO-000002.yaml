@@ -1,0 +1,40 @@
+ipn: DIO-000002
+checked: 2026-11-15
+method: 'datasheet-check: claude-code (claude-opus-5-5) extracts, partslib compares'
+model: claude-code (claude-opus-5-5)
+datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_2006191032_Vishay-Intertech-SS2PH10-M3-84A_C77393.pdf
+datasheet_sha256: c62b1152dd503bbace3dc12c040a6fa145f1cf37c1be5d4eabf6e2656a4d1605
+tolerances_mm:
+  pad: 0.25
+  pitch: 0.02
+checks:
+- name: datasheet covers the MPN
+  outcome: pass
+  detail: SS2PH10-M3/84A
+  page: 2
+  quote: SS2PH9-M3/84A 0.024 84A 3000 7" diameter plastic tape and reel
+- name: value package
+  outcome: pass
+  detail: DO-220AA matches 'DO-220AA'
+  page: 1
+  quote: Package SMP (DO-220AA)
+- name: footprint pad count
+  outcome: pass
+  detail: 2 pads
+  page: 4
+  quote: ''
+- name: footprint pad size
+  outcome: pass
+  detail: 1 × 2.54×2.67 mm within 0.25 mm
+  page: 4
+  quote: ''
+- name: footprint pad size
+  outcome: pass
+  detail: 1 × 0.762×1.27 mm within 0.25 mm
+  page: 4
+  quote: ''
+- name: footprint pad gap
+  outcome: pass
+  detail: footprint 0.804 mm, datasheet 0.635 mm
+  page: 4
+  quote: ''

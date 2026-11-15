@@ -10,3 +10,6 @@
 - {kind: "symbol", id: "LCSC:SDM03U40-7", source: "EasyEDA CAD data for LCSC C151333, converted by easyeda2kicad", licence: "NOASSERTION", version: "easyeda2kicad 1.0.1"}
 - {kind: "footprint", id: "LCSC:SOD-523F_L1.2-W0.8-LS1.7-RD", source: "EasyEDA CAD data for LCSC C151333, converted by easyeda2kicad", licence: "NOASSERTION", version: "easyeda2kicad 1.0.1"}
 - {kind: "model", id: "LCSC/SOD-523F_L1.2-W0.8-H0.6-LS1.6.step", source: "EasyEDA CAD data for LCSC C151333, converted by easyeda2kicad", licence: "NOASSERTION", version: "easyeda2kicad 1.0.1"}
+- {kind: "symbol", id: "LCSC:SS2PH10-M3_84A", source: "EasyEDA CAD data for LCSC C77393, converted by easyeda2kicad", licence: "NOASSERTION", version: "easyeda2kicad 1.0.1"}
+- {kind: "footprint", id: "LCSC:DO-220AA_L3.4-W2.0-LS3.9-RD", source: "EasyEDA CAD data for LCSC C77393, converted by easyeda2kicad", licence: "NOASSERTION", version: "easyeda2kicad 1.0.1"}
+- {kind: "model", id: "LCSC/DO-220AA_L3.4-W2.0-LS3.9-H1-RD.step", source: "EasyEDA CAD data for LCSC C77393, converted by easyeda2kicad", licence: "NOASSERTION", version: "easyeda2kicad 1.0.1"}

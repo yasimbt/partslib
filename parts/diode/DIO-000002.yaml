@@ -1,0 +1,16 @@
+ipn: DIO-000002
+status: draft
+category: diode
+description: Schottky diode, 100 V, 2 A, SMP (DO-220AA)
+params:
+  package: DO-220AA
+symbol: LCSC:SS2PH10-M3_84A
+footprint: LCSC:DO-220AA_L3.4-W2.0-LS3.9-RD
+model: LCSC/DO-220AA_L3.4-W2.0-LS3.9-H1-RD.step
+datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_2006191032_Vishay-Intertech-SS2PH10-M3-84A_C77393.pdf
+mpns:
+- manufacturer: Vishay
+  mpn: SS2PH10-M3/84A
+  lcsc: C77393
+  lifecycle: unknown
+notes: Imported from LCSC C77393 via EasyEDA

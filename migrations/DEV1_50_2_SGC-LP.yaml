@@ -138,6 +138,14 @@ matches:
   ipn: IC-000003
   designators: U2 U4 U5 U6 U7
   confirmed: 2026-11-15
+- lib_id: Power_Management:EPC23102
+  value: EPC23108
+  footprint: Package_DFN_QFN:EPC_QFN-13-3EP_3.5x5mm_P0.5mm
+  mpn: EPC23108
+  lcsc: ''
+  ipn: IC-000003
+  designators: U2 U4 U5 U6 U7
+  confirmed: 2026-11-15
 - lib_id: JLCPCB_SYMBOL_DIR:0603,0Ω
   value: 0Ω
   footprint: JLCPCB:R_0603

@@ -86,6 +86,15 @@ def test_a_part_that_matches_its_datasheet_is_released_with_its_evidence(draft):
     assert check_library(draft, include_build_dir=False)[1] == []
 
 
+def test_haiku_reads_the_datasheet_without_fallback(draft):
+    claude = FakeClaude(model="claude-haiku-5-5")
+    result = verify.verify(draft, "RES-000123", client=claude, release=False, model="claude-haiku-5-5")
+    [request] = claude.requests
+    assert request["model"] == "claude-haiku-5-5"
+    assert "fallbacks" not in request and "betas" not in request, "Haiku 5.5 rejects a fallback list and ignores the default"
+    assert result.model == "claude-haiku-5-5"
+
+
 def test_the_request_asks_for_structured_facts_with_fallback_and_caching(draft):
     claude = FakeClaude()
     verify.verify(draft, "RES-000123", client=claude, release=False)

@@ -26,6 +26,9 @@ from partslib.check import Assets, check_records
 from partslib.library import Category, load_categories, part_paths
 
 MODEL = "claude-opus-5-5"
+MODELS = ("claude-opus-5-5", "claude-haiku-5-5")  # Haiku 5.5 is the cheapest
+# Models the API can reroute to another model when they decline; Haiku 5.5 has no fallback.
+FALLBACK_MODELS = {"claude-opus-5-5"}
 PAD_TOLERANCE_MM = 0.25  # pad size and pad-to-pad spacing: manufacturer and IPC patterns differ a little
 PITCH_TOLERANCE_MM = 0.02  # pitch must match: a wrong pitch means a wrong package
 MAX_PDF_BYTES = 24 * 1024 * 1024  # base64 grows it by a third; the request limit is 32 MB
@@ -214,17 +217,17 @@ def _question(record, category: Category, pin_count: int) -> str:
     return "\n".join(lines)
 
 
-def extract(client, pdf: bytes, question: str) -> tuple[dict, str]:
+def extract(client, pdf: bytes, question: str, model: str = MODEL) -> tuple[dict, str]:
     """Ask Claude what the datasheet states. Returns the facts and the model that answered."""
     import anthropic
 
     try:
+        # On a policy decline the API reroutes to a fallback model inside the same call.
+        fallback = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"} if model in FALLBACK_MODELS else {}
         with client.beta.messages.stream(
-            model=MODEL,
+            model=model,
             max_tokens=16000,
-            # On a policy decline the API reroutes to a fallback model inside the same call.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
+            **fallback,
             output_config={"effort": "high", "format": {"type": "json_schema", "schema": SCHEMA}},
             system=SYSTEM,
             messages=[{
@@ -245,7 +248,7 @@ def extract(client, pdf: bytes, question: str) -> tuple[dict, str]:
     except anthropic.AuthenticationError:
         raise VerifyError("the Claude API rejected the credentials: run `ant auth login` or set ANTHROPIC_API_KEY") from None
     except anthropic.PermissionDeniedError as error:
-        raise VerifyError(f"these credentials cannot use {MODEL}: {error.message}") from None
+        raise VerifyError(f"these credentials cannot use {model}: {error.message}") from None
     except anthropic.BadRequestError as error:
         raise VerifyError(f"the Claude API refused the request: {error.message}") from None
     except anthropic.RateLimitError:
@@ -363,7 +366,7 @@ def compare_footprint(pads: list[Pad], facts: dict) -> list[Check]:
 
 # --- The whole check ------------------------------------------------------------------------------
 
-def verify(root: Path, ipn: str, client=None, release: bool = True) -> Result:
+def verify(root: Path, ipn: str, client=None, release: bool = True, model: str = MODEL) -> Result:
     categories = load_categories(root)
     sources = {p.as_posix(): (root / p).read_bytes() for p in part_paths(root)}
     records, _ = check_records(root, sources, categories)
@@ -392,7 +395,7 @@ def verify(root: Path, ipn: str, client=None, release: bool = True) -> Result:
         except ImportError:
             raise VerifyError("datasheet checks need the Anthropic SDK: .venv/bin/pip install -e '.[verify]'") from None
         client = anthropic.Anthropic()
-    facts, model = extract(client, pdf, _question(record, record.category, len(pins)))
+    facts, model = extract(client, pdf, _question(record, record.category, len(pins)), model)
 
     result = Result(ipn, model=model, datasheet=raw["datasheet"], datasheet_sha256=hashlib.sha256(pdf).hexdigest())
     covers = facts.get("covers_part") is True

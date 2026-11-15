@@ -80,6 +80,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     verify_parser.add_argument("ipns", nargs="*", metavar="IPN", help="parts to check (default: every draft)")
     verify_parser.add_argument("--no-release", action="store_true", help="report only; release nothing")
+    verify_parser.add_argument("--model", default="claude-opus-5-5", choices=("claude-opus-5-5", "claude-haiku-5-5"),
+                               help="model that reads the datasheet (claude-haiku-5-5 is the cheapest)")
 
     vendor_parser = subparsers.add_parser(
         "vendor", help="Copy a board's library parts into its lib/ folder, so it opens without partslib"
@@ -199,7 +201,7 @@ def _run_verify(args: argparse.Namespace) -> int:
     released = needs_you = 0
     for ipn in ipns:
         try:
-            result = verify.verify(args.root, ipn, release=not args.no_release)
+            result = verify.verify(args.root, ipn, release=not args.no_release, model=args.model)
         except verify.VerifyError as error:
             print(f"{ipn}: not checked: {error}")
             needs_you += 1

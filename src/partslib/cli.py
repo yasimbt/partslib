@@ -98,6 +98,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     serve = subparsers.add_parser("serve", help="Start the local dashboard on 127.0.0.1")
     serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument("--exit-with-parent", action="store_true",
+                       help="stop when standard input closes, as it does when the macOS app quits or crashes")
 
     for name, (help_text, _milestone) in PLANNED.items():
         subparsers.add_parser(name, help=help_text)
@@ -267,6 +269,24 @@ def _run_vendor(args: argparse.Namespace) -> int:
     return 0
 
 
+def _exit_when_stdin_closes() -> None:
+    """Stop the server once standard input reaches end of file.
+
+    The macOS app keeps a pipe open to the server's standard input. The pipe closes when the
+    app exits for any reason, so the server never outlives it, even through `nix develop`.
+    """
+    import os
+    import signal
+    import threading
+
+    def watch() -> None:
+        while sys.stdin.buffer.read(4096):
+            pass
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    threading.Thread(target=watch, name="exit-with-parent", daemon=True).start()
+
+
 def _run_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
@@ -274,6 +294,8 @@ def _run_serve(args: argparse.Namespace) -> int:
 
     # Localhost only (spec section 8): there are no accounts, so nothing else may reach it.
     print(f"partslib dashboard: http://127.0.0.1:{args.port}/")
+    if args.exit_with_parent:
+        _exit_when_stdin_closes()
     uvicorn.run(create_app(args.root), host="127.0.0.1", port=args.port, log_level="warning")
     return 0
 

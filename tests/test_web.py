@@ -174,3 +174,13 @@ def test_boards_list_and_overview_link_to_migration_with_confirmed_count(site):
         assert 'href="/boards/demo/migrate"' in page and "0 matches confirmed" in page
     write(root, "migrations/demo.yaml", "board: demo\nmatches:\n- ipn: RES-000123\n  designators: R1 R2\n")
     assert "1 match confirmed" in client.get("/boards").text
+
+
+def test_overview_counts_parts_and_marks_the_current_page(site):
+    _root, client = site
+    page = client.get("/").text
+    assert re.search(r'<span class="value">1</span><span class="label">Parts</span>', page)
+    assert 'href="/" class="active" aria-current="page"' in page
+    parts = client.get("/parts").text
+    assert 'href="/parts" class="active"' in parts
+    assert 'href="/parts/new" class="active"' not in parts

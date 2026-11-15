@@ -46,6 +46,7 @@ Proposed defaults. Change them here before building.
 | D5 | Dashboard | Local web app: Python, FastAPI, HTMX, SQLite | Small, no frontend build, and Python is already in the workflow | The UI outgrows server rendering |
 | D6 | 3D models | STEP files in git LFS | Models are large binaries and should not bloat history | |
 | D7 | Third-party content | Copy individual parts in, recording their source | Protects against upstream removals such as the one in section 1 | |
+| D8 | macOS app | A SwiftUI window (`macos/`) with a native sidebar, toolbar and menus around the same dashboard in a WebKit view. It starts and stops `partslib serve` itself | One UI to maintain and test; every rule in section 8 keeps holding because the app adds no second way to edit | The dashboard needs features a web view cannot give |
 
 **Why not KiCad's database or HTTP libraries (D3).** Per the KiCad 10 docs, both hold only part data and reference symbols and footprints in other libraries, so standard libraries are needed regardless. Database libraries need an ODBC driver on each machine, and HTTP libraries are read-only and need a server reachable while designing, which conflicts with goal 4. The generator can add an HTTP or database output later without changing the part data.
 
@@ -222,6 +223,8 @@ Dashboard edits write the YAML files and create a git commit, so the history sta
 - **Editing:** every change is checked first, with the same rules as `check` including history, then written and committed as one commit of that one file; anything else staged is left alone. Problems elsewhere in the library do not block an unrelated edit.
 - **New part:** the category's `description` template and per-package `defaults` (symbol, footprint, model) fill in what is left empty, so a commodity passive needs only its values and MPN.
 - **Release:** a draft is released from its own page, with the datasheet link, values, footprint preview and MPN side by side. Three confirmations (values, footprint, MPN) are required; releasing records today as `verified` and `footprint_checked`.
+- **Look:** follows macOS: system font and colours, light and dark, a sidebar, and grouped tables. No frontend build; one stylesheet.
+- **macOS app (D8, added 2026-11-15 at the user's request):** `macos/build.sh` builds `partslib.app`. It runs `partslib serve --port <free port> --exit-with-parent` inside `nix develop`, waits for it, and shows the dashboard. Navigation, back and forward, search and reload are native; external links and datasheets open in the default browser, and CSV exports save to Downloads. The server exits when the app quits or crashes. The app is optional: the browser keeps working, and KiCad never needs either (goal 4).
 - **Safety:** forms carry a secret per server run, and requests with another `Host` or a cross-site `Origin` are refused, so other web pages cannot make the browser edit or commit.
 
 ### 8.1 Importing parts
@@ -281,6 +284,7 @@ partslib/
   verification/<IPN>.yaml          # evidence for parts released by the datasheet check (5.4)
   build/                           # generated; not committed
   src/partslib/                    # CLI, generator, scanner, web app
+  macos/                           # the macOS app around the dashboard (D8)
   tests/fixtures/                  # small KiCad projects, including deliberately broken ones
   flake.nix                        # pinned environment
 ```

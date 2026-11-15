@@ -20,3 +20,25 @@ def test_unknown_command_is_rejected():
     with pytest.raises(SystemExit) as excinfo:
         main(["nonsense"])
     assert excinfo.value.code == 2
+
+
+def test_serve_exits_when_its_parent_closes_standard_input(tmp_path):
+    """The macOS app (spec D8) relies on this: the server never outlives the app."""
+    import socket
+    import subprocess
+    import sys
+
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    server = subprocess.Popen(
+        [sys.executable, "-m", "partslib", "--root", str(tmp_path), "serve", "--port", str(port), "--exit-with-parent"],
+        stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    try:
+        with pytest.raises(subprocess.TimeoutExpired):
+            server.wait(timeout=1)  # still running while the pipe is open
+        server.stdin.close()
+        assert server.wait(timeout=10) is not None
+    finally:
+        server.kill()

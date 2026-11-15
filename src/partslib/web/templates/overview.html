@@ -3,6 +3,17 @@
 {% block title %}Overview{% endblock %}
 {% block main %}
 <h1>Overview</h1>
+{%- set counts = by_category.values() | list %}
+{%- set released = counts | map(attribute="released") | sum %}
+{%- set drafts = counts | map(attribute="draft") | sum %}
+{%- set total = namespace(n=0) %}{% for c in counts %}{% set total.n = total.n + c.values() | sum %}{% endfor %}
+<div class="tiles">
+  <a class="tile" href="/parts"><span class="value">{{ total.n }}</span><span class="label">Parts</span></a>
+  <a class="tile ok" href="/parts?status=released"><span class="value">{{ released }}</span><span class="label">Released</span></a>
+  <a class="tile{% if drafts %} warn{% endif %}" href="/parts?status=draft"><span class="value">{{ drafts }}</span><span class="label">Drafts</span></a>
+  <a class="tile" href="/boards"><span class="value">{{ boards | length }}</span><span class="label">Boards</span></a>
+  <div class="tile{% if findings %} bad{% else %} ok{% endif %}"><span class="value">{{ findings | length }}</span><span class="label">Library problems</span></div>
+</div>
 
 <h2>Parts</h2>
 {% if by_category %}

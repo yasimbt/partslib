@@ -184,3 +184,11 @@ def test_overview_counts_parts_and_marks_the_current_page(site):
     parts = client.get("/parts").text
     assert 'href="/parts" class="active"' in parts
     assert 'href="/parts/new" class="active"' not in parts
+
+
+def test_static_urls_change_when_the_file_changes(site):
+    """Browsers cache the stylesheet; a new version must get a new URL (spec section 8)."""
+    _root, client = site
+    link = re.search(r'href="(/static/style\.css\?v=\d+)"', client.get("/").text)
+    assert link and client.get(link.group(1)).status_code == 200
+    assert re.search(r'src="/static/htmx\.min\.js\?v=\d+"', client.get("/").text)

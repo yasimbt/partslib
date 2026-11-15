@@ -50,6 +50,13 @@ def create_app(root: Path, allowed_hosts: tuple[str, ...] = LOCAL_HOSTS) -> Fast
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.globals["severity_order"] = SEVERITY_ORDER
+
+    def static_url(name: str) -> str:
+        """A static file's URL carrying its modification time, so a browser never pairs new
+        pages with a stylesheet or script it cached from an older version."""
+        return f"/static/{name}?v={(HERE / 'static' / name).stat().st_mtime_ns}"
+
+    templates.env.globals["static_url"] = static_url
     # A secret per server run. Any web page the user visits can make their browser post to
     # 127.0.0.1, but it cannot read this token, so it cannot make edits or commits.
     token = secrets.token_urlsafe(32)

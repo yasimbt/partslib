@@ -1,0 +1,14 @@
+ipn: IC-000003
+status: draft
+category: ic
+description: EPC23108 GaN half-bridge power stage with gate drivers, 100 V, 35 A, active-low SD/STB, QFN-13-3EP 3.5x5 mm
+params:
+  package: QFN-13-3EP 3.5X5MM
+symbol: Power_Management:EPC23108
+footprint: Package_DFN_QFN:EPC_QFN-13-3EP_3.5x5mm_P0.5mm
+datasheet: https://epc-co.com/epc/portals/0/epc/documents/datasheets/EPC23108_datasheet.pdf
+mpns:
+- manufacturer: EPC
+  mpn: EPC23108
+  lifecycle: unknown
+notes: 'Imported from KiCad''s libraries. Symbol adapted from EPC23102: same QFN-13 pinout, but pin 3 is active-low SD/STB with a pull-up on EPC23108 (STB, active high, on EPC23102). KiCad has no 3D model for this footprint.'

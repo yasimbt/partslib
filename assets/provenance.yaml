@@ -21,3 +21,5 @@
 - {kind: "model", id: "Package_TO_SOT_SMD/SOT-23-5.step", source: "KiCad official libraries, as installed with KiCad", licence: "CC-BY-SA-4.0 WITH KiCad-libraries-exception", version: "10.0.8"}
 - {kind: "footprint", id: "Capacitor_SMD:C_0805_2012Metric", source: "KiCad official libraries, as installed with KiCad", licence: "CC-BY-SA-4.0 WITH KiCad-libraries-exception", version: "10.0.8"}
 - {kind: "model", id: "Capacitor_SMD/C_0805_2012Metric.step", source: "KiCad official libraries, as installed with KiCad", licence: "CC-BY-SA-4.0 WITH KiCad-libraries-exception", version: "10.0.8"}
+- {kind: "symbol", id: "Power_Management:EPC23108", source: "KiCad official libraries, as installed with KiCad: Power_Management:EPC23102, renamed EPC23108, pin 3 renamed ~{SD/STB}, datasheet and description changed", licence: "CC-BY-SA-4.0 WITH KiCad-libraries-exception", version: "10.0.8"}
+- {kind: "footprint", id: "Package_DFN_QFN:EPC_QFN-13-3EP_3.5x5mm_P0.5mm", source: "KiCad official libraries, as installed with KiCad", licence: "CC-BY-SA-4.0 WITH KiCad-libraries-exception", version: "10.0.8"}

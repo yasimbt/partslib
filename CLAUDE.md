@@ -16,7 +16,7 @@ python -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/partslib --help
 nix develop -c .venv/bin/partslib serve   # http://127.0.0.1:8765/; inside nix so imports can commit 3D models
 .venv/bin/pip install -e '.[import]'      # easyeda2kicad, for importing from LCSC
-.venv/bin/pip install -e '.[verify]'      # anthropic, for partslib verify (needs ANTHROPIC_API_KEY)
+.venv/bin/pip install -e '.[verify]'      # anthropic, for partslib verify (needs `ant auth login` or ANTHROPIC_API_KEY)
 ```
 
 Git LFS hooks exit with an error when `git-lfs` is not on `PATH`, which makes `git switch` report failure after it has already switched. Run git commands inside `nix develop`.

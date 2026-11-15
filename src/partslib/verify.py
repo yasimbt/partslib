@@ -243,9 +243,9 @@ def extract(client, pdf: bytes, question: str) -> tuple[dict, str]:
         ) as stream:
             message = stream.get_final_message()
     except anthropic.AuthenticationError:
-        raise VerifyError("the Claude API rejected the credentials: set ANTHROPIC_API_KEY") from None
+        raise VerifyError("the Claude API rejected the credentials: run `ant auth login` or set ANTHROPIC_API_KEY") from None
     except anthropic.PermissionDeniedError as error:
-        raise VerifyError(f"the API key cannot use {MODEL}: {error.message}") from None
+        raise VerifyError(f"these credentials cannot use {MODEL}: {error.message}") from None
     except anthropic.BadRequestError as error:
         raise VerifyError(f"the Claude API refused the request: {error.message}") from None
     except anthropic.RateLimitError:

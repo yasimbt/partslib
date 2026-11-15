@@ -2,6 +2,14 @@
 # Written by the dashboard; the board itself is changed in KiCad.
 board: DEV1_50_2_SGC-LP
 matches:
+- lib_id: JLCPCB_SYMBOL_DIR:0603,10pF
+  value: 10pF
+  footprint: JLCPCB:C_0603
+  mpn: CL10C100JB8NNNC
+  lcsc: C1634
+  ipn: CAP-000001
+  designators: C46 C50 C54 C66 C70
+  confirmed: 2026-11-15
 - lib_id: JLCPCB_SYMBOL_DIR:0603,100pF
   value: 100pF
   footprint: JLCPCB:C_0603

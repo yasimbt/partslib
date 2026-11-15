@@ -82,6 +82,12 @@ def build_parser() -> argparse.ArgumentParser:
     verify_parser.add_argument("--no-release", action="store_true", help="report only; release nothing")
     verify_parser.add_argument("--model", default="claude-haiku-5-5", choices=("claude-haiku-5-5", "claude-opus-5-5"),
                                help="model that reads the datasheet (default: claude-haiku-5-5, the cheapest)")
+    verify_parser.add_argument("--question", action="store_true",
+                               help="print what to report about one part, the facts schema and the datasheet's path; call nothing")
+    verify_parser.add_argument("--facts", type=Path, metavar="FILE",
+                               help="facts about one part already read from its datasheet, as JSON; the API is not called")
+    verify_parser.add_argument("--read-by", default="", metavar="NAME",
+                               help="with --facts: who read the datasheet, e.g. 'claude-code (claude-opus-5-5)'")
 
     vendor_parser = subparsers.add_parser(
         "vendor", help="Copy a board's library parts into its lib/ folder, so it opens without partslib"
@@ -191,6 +197,29 @@ def _run_verify(args: argparse.Namespace) -> int:
     from partslib import verify
     from partslib.library import load_yaml, part_paths
 
+    if args.question or args.facts:
+        if len(args.ipns) != 1:
+            print("--question and --facts take exactly one IPN", file=sys.stderr)
+            return 2
+    if args.question:
+        import json
+
+        try:
+            prepared = verify.prepare(args.root, args.ipns[0])
+        except verify.VerifyError as error:
+            print(f"{args.ipns[0]}: {error}", file=sys.stderr)
+            return 1
+        print(f"Datasheet: {prepared.pdf_path}\n\n{verify.SYSTEM}\n\n{prepared.question}\n\nAnswer as JSON matching this schema:")
+        print(json.dumps(verify.SCHEMA, indent=2))
+        return 0
+    facts = None
+    if args.facts:
+        try:
+            facts = verify.load_facts(args.facts)
+        except verify.VerifyError as error:
+            print(f"{args.ipns[0]}: not checked: {error}", file=sys.stderr)
+            return 1
+
     ipns = args.ipns or sorted(
         p.stem for p in part_paths(args.root)
         if isinstance(raw := load_yaml((args.root / p).read_bytes()), dict) and raw.get("status") == "draft"
@@ -201,7 +230,7 @@ def _run_verify(args: argparse.Namespace) -> int:
     released = needs_you = 0
     for ipn in ipns:
         try:
-            result = verify.verify(args.root, ipn, release=not args.no_release, model=args.model)
+            result = verify.verify(args.root, ipn, release=not args.no_release, model=args.model, facts=facts, read_by=args.read_by)
         except verify.VerifyError as error:
             print(f"{ipn}: not checked: {error}")
             needs_you += 1

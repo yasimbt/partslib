@@ -138,9 +138,13 @@ class Result:
 
 # --- Datasheet download ---------------------------------------------------------------------------
 
+def datasheet_path(root: Path, url: str) -> Path:
+    return root / "build/datasheets" / f"{hashlib.sha256(url.encode()).hexdigest()[:24]}.pdf"
+
+
 def fetch_datasheet(root: Path, url: str) -> bytes:
     """Download a datasheet PDF, following LCSC's viewer page to the file itself. Cached by URL."""
-    cache = root / "build/datasheets" / f"{hashlib.sha256(url.encode()).hexdigest()[:24]}.pdf"
+    cache = datasheet_path(root, url)
     if cache.is_file():
         return cache.read_bytes()
     data = _get(url)
@@ -270,6 +274,46 @@ def extract(client, pdf: bytes, question: str, model: str = MODEL) -> tuple[dict
         raise VerifyError("Claude's answer was not valid JSON") from None
 
 
+# --- Facts read by someone else ------------------------------------------------------------------
+
+def validate_facts(facts, schema: dict = SCHEMA, where: str = "facts") -> None:
+    """Check facts written outside the API (by Claude Code) against SCHEMA, as strictly as structured
+    outputs would. Raises VerifyError naming the first problem, so a bad file is refused, never partly used."""
+    kind = schema["type"]
+    types = {"object": dict, "array": list, "string": str, "boolean": bool}
+    if kind in types:
+        ok = isinstance(facts, types[kind])
+    elif kind == "integer":
+        ok = isinstance(facts, int) and not isinstance(facts, bool)
+    else:  # number
+        ok = isinstance(facts, (int, float)) and not isinstance(facts, bool) and math.isfinite(facts)
+    if not ok:
+        raise VerifyError(f"{where} should be {'an' if kind[0] in 'aeiou' else 'a'} {kind}, not {facts!r}")
+    if kind == "object":
+        properties = schema["properties"]
+        for key in schema.get("required", []):
+            if key not in facts:
+                raise VerifyError(f"{where} is missing {key!r}")
+        for key, value in facts.items():
+            if key not in properties:
+                raise VerifyError(f"{where} has an unexpected {key!r}")
+            validate_facts(value, properties[key], f"{where}.{key}")
+    elif kind == "array":
+        for i, item in enumerate(facts):
+            validate_facts(item, schema["items"], f"{where}[{i}]")
+
+
+def load_facts(path: Path) -> dict:
+    try:
+        facts = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise VerifyError(f"cannot read {path}: {error.strerror}") from None
+    except ValueError as error:
+        raise VerifyError(f"{path} is not valid JSON: {error}") from None
+    validate_facts(facts)
+    return facts
+
+
 # --- Comparing ------------------------------------------------------------------------------------
 
 def _clean(value: str) -> str:
@@ -366,7 +410,18 @@ def compare_footprint(pads: list[Pad], facts: dict) -> list[Check]:
 
 # --- The whole check ------------------------------------------------------------------------------
 
-def verify(root: Path, ipn: str, client=None, release: bool = True, model: str = MODEL) -> Result:
+@dataclass
+class Prepared:
+    record: object
+    pins: set[str]
+    pads: list[Pad]
+    pdf: bytes
+    pdf_path: Path
+    question: str
+
+
+def prepare(root: Path, ipn: str) -> Prepared:
+    """Everything a check needs before anyone reads the datasheet, which is downloaded and cached."""
     categories = load_categories(root)
     sources = {p.as_posix(): (root / p).read_bytes() for p in part_paths(root)}
     records, _ = check_records(root, sources, categories)
@@ -389,13 +444,27 @@ def verify(root: Path, ipn: str, client=None, release: bool = True, model: str =
         raise VerifyError(f"{ipn}: {error}") from None
 
     pdf = fetch_datasheet(root, raw["datasheet"])
-    if client is None:
-        try:
-            import anthropic
-        except ImportError:
-            raise VerifyError("datasheet checks need the Anthropic SDK: .venv/bin/pip install -e '.[verify]'") from None
-        client = anthropic.Anthropic()
-    facts, model = extract(client, pdf, _question(record, record.category, len(pins)), model)
+    return Prepared(record, pins, pads, pdf, datasheet_path(root, raw["datasheet"]), _question(record, record.category, len(pins)))
+
+
+def verify(root: Path, ipn: str, client=None, release: bool = True, model: str = MODEL,
+           facts: dict | None = None, read_by: str = "") -> Result:
+    """Check a draft. With `facts` (already validated, from load_facts) nobody calls the API:
+    `read_by` names who read the datasheet, and partslib compares exactly as it does for the API."""
+    if facts is not None and not read_by.strip():
+        raise VerifyError("facts read outside the API need --read-by, to record who read the datasheet")
+    prepared = prepare(root, ipn)
+    record, pins, pads, pdf, raw = prepared.record, prepared.pins, prepared.pads, prepared.pdf, prepared.record.raw
+    if facts is None:
+        if client is None:
+            try:
+                import anthropic
+            except ImportError:
+                raise VerifyError("datasheet checks need the Anthropic SDK: .venv/bin/pip install -e '.[verify]'") from None
+            client = anthropic.Anthropic()
+        facts, model = extract(client, pdf, prepared.question, model)
+    else:
+        model = read_by.strip()
 
     result = Result(ipn, model=model, datasheet=raw["datasheet"], datasheet_sha256=hashlib.sha256(pdf).hexdigest())
     covers = facts.get("covers_part") is True
@@ -412,7 +481,7 @@ def verify(root: Path, ipn: str, client=None, release: bool = True, model: str =
         evidence = {
             "ipn": ipn,
             "checked": date.today(),
-            "method": "datasheet-check: Claude extracts, partslib compares",
+            "method": f"datasheet-check: {model} extracts, partslib compares",
             "model": model,
             "datasheet": result.datasheet,
             "datasheet_sha256": result.datasheet_sha256,

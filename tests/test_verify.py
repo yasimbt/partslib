@@ -204,3 +204,73 @@ def test_cli_checks_every_draft_and_says_what_needs_you(draft, monkeypatch, caps
     assert main(["--root", str(draft), "verify"]) == 1
     out = capsys.readouterr().out
     assert "RES-000123: needs you" in out and "0 released, 1 need you" in out
+
+
+# --- Facts read by Claude Code instead of the API ----------------------------------------------------
+
+def no_api(*_args, **_kwargs):
+    pytest.fail("the API must not be called when facts are given")
+
+
+def test_facts_from_a_file_release_the_part_without_the_api(draft, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("anthropic.Anthropic", no_api)
+    path = tmp_path / "facts.json"
+    path.write_text(json.dumps(facts()), encoding="utf-8")
+    assert main(["--root", str(draft), "verify", "RES-000123", "--facts", str(path),
+                 "--read-by", "claude-code (claude-opus-5-5)"]) == 0
+    assert "RES-000123: released (read by claude-code (claude-opus-5-5))" in capsys.readouterr().out
+    part = yaml.safe_load((draft / RESISTOR).read_text(encoding="utf-8"))
+    assert part["checked_by"].startswith("datasheet-check (claude-code (claude-opus-5-5))")
+    evidence = yaml.safe_load((draft / "verification/RES-000123.yaml").read_text(encoding="utf-8"))
+    assert evidence["model"] == "claude-code (claude-opus-5-5)"
+    assert evidence["method"] == "datasheet-check: claude-code (claude-opus-5-5) extracts, partslib compares"
+
+
+def test_facts_without_a_reader_are_refused(draft):
+    with pytest.raises(verify.VerifyError, match="read-by"):
+        verify.verify(draft, "RES-000123", facts=facts(), read_by=" ")
+
+
+def test_facts_compare_exactly_as_the_api_does(draft):
+    wrong = facts(values=[{**facts()["values"][0], "value": "10kΩ"}, *facts()["values"][1:]])
+    result = verify.verify(draft, "RES-000123", facts=wrong, read_by="claude-code (claude-opus-5-5)")
+    assert outcomes(result)["value resistance_ohm"] == "fail" and not result.released
+
+
+@pytest.mark.parametrize("broken, problem", [
+    (lambda f: f.pop("land_pattern"), "missing 'land_pattern'"),
+    (lambda f: f.update(verdict="pass"), "unexpected 'verdict'"),
+    (lambda f: f.update(covers_part="yes"), "covers_part should be a boolean"),
+    (lambda f: f.update(covers_part_page=True), "covers_part_page should be an integer"),
+    (lambda f: f["land_pattern"]["pads"][0].update(width_mm="0.9"), r"pads\[0\].width_mm should be a number"),
+    (lambda f: f["land_pattern"]["pads"][0].update(width_mm=float("nan")), r"pads\[0\].width_mm should be a number"),
+    (lambda f: f["values"][0].pop("quote"), r"values\[0\] is missing 'quote'"),
+    (lambda f: f["pins"].update(pins={}), "pins.pins should be an array"),
+])
+def test_a_facts_file_that_breaks_the_schema_is_refused_whole(tmp_path, broken, problem):
+    bad = facts()
+    broken(bad)
+    path = tmp_path / "facts.json"
+    path.write_text(json.dumps(bad), encoding="utf-8")
+    with pytest.raises(verify.VerifyError, match=problem):
+        verify.load_facts(path)
+
+
+def test_a_facts_file_that_is_not_json_is_refused(draft, tmp_path, capsys):
+    path = tmp_path / "facts.json"
+    path.write_text("{covers_part: true", encoding="utf-8")
+    assert main(["--root", str(draft), "verify", "RES-000123", "--facts", str(path), "--read-by", "claude-code"]) == 1
+    assert "not valid JSON" in capsys.readouterr().err
+    assert yaml.safe_load((draft / RESISTOR).read_text(encoding="utf-8"))["status"] == "draft"
+
+
+def test_question_prints_what_to_report_and_where_the_datasheet_is(draft, monkeypatch, capsys):
+    monkeypatch.setattr("anthropic.Anthropic", no_api)
+    assert main(["--root", str(draft), "verify", "RES-000123", "--question"]) == 0
+    out = capsys.readouterr().out
+    assert str(draft / "build/datasheets") in out and "resistance_ohm" in out and '"land_pattern"' in out
+
+
+def test_facts_and_question_take_exactly_one_part(draft, capsys):
+    assert main(["--root", str(draft), "verify", "--question"]) == 2
+    assert "exactly one IPN" in capsys.readouterr().err

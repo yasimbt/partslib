@@ -43,6 +43,7 @@ nixpkgs marks KiCad as broken on Darwin, so on macOS the dev shell uses `/Applic
 - A stored value must parse back to exactly the same value, or duplicate detection stops working: compare exact Fractions, never floats.
 - Never mark a part released, or set `verified` or `footprint_checked`, yourself. Only the user does that, or `partslib verify`, which the user chose on 2026-11-05: it releases a part only when every check has datasheet evidence, and records `checked_by`.
 - In `verify.py`, Claude extracts and partslib compares. Don't let the model decide pass or fail, and never count "can't tell" as a pass.
+- Claude Code may do the extraction itself, which the user chose on 2026-11-15: read the datasheet (`partslib verify <IPN> --question` prints what to report and where the PDF is), write the facts as JSON, and run `partslib verify <IPN> --facts <file> --read-by "claude-code (<model>)"`. Report only what the datasheet states, with its page and an exact quote, and mark everything else not stated. Never edit a part file or `verification/` by hand to release a part.
 - Tests must not call the Claude API: use the fake client in `tests/test_verify.py`. Ask before any live run, since it costs money.
 - Never run `partslib install` against the user's real KiCad config without asking: test with `--config-dir` on a copy.
 - The dashboard binds to 127.0.0.1 only. Every POST route reads its form through `posted()`, which checks the per-run token; keep it that way for new routes. Edits go through `edit.save`, which checks, writes and commits exactly one file.

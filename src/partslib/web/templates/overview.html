@@ -24,7 +24,7 @@
 {% if boards_problem %}<p class="sev-error">boards.yaml: {{ boards_problem }}</p>{% endif %}
 {% if boards %}
 <table>
-  <thead><tr><th>Board</th><th>Status</th><th>Scanned</th><th class="num">Parts</th><th class="num">With IPN</th><th class="num">Errors</th><th class="num">Warnings</th></tr></thead>
+  <thead><tr><th>Board</th><th>Status</th><th>Scanned</th><th class="num">Parts</th><th class="num">With IPN</th><th class="num">Errors</th><th class="num">Warnings</th><th>Library parts</th></tr></thead>
   <tbody>
   {% for b in boards %}
     <tr>
@@ -35,6 +35,7 @@
       <td class="num">{% if b.parts %}{{ (100 * b.with_ipn / b.parts) | round | int }}%{% else %}–{% endif %}</td>
       <td class="num sev-error">{{ b.errors }}</td>
       <td class="num sev-warning">{{ b.warnings }}</td>
+      <td><a href="/boards/{{ b.name }}/migrate">Migrate</a><div class="muted">{{ b.confirmed }} match{{ "" if b.confirmed == 1 else "es" }} confirmed</div></td>
     </tr>
   {% endfor %}
   </tbody>

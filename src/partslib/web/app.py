@@ -121,13 +121,19 @@ def create_app(root: Path, allowed_hosts: tuple[str, ...] = LOCAL_HOSTS) -> Fast
                 found.append(part)
         return found
 
+    def with_migration(rows: list[dict]) -> list[dict]:
+        """Add how many part groups have a confirmed library match, from migrations/<board>.yaml."""
+        for row in rows:
+            row["confirmed"] = len(migrate.load_confirmations(root, row["name"]))
+        return rows
+
     @app.get("/", response_class=HTMLResponse)
     def overview(request: Request):
         with connect(root) as db:
             by_category = defaultdict(Counter)
             for row in db.execute("select category, status, count(*) n from parts group by category, status"):
                 by_category[row["category"]][row["status"]] = row["n"]
-            boards = [dict(r) for r in db.execute("select * from boards order by name")]
+            boards = with_migration([dict(r) for r in db.execute("select * from boards order by name")])
             findings = [dict(r) for r in db.execute("select * from library_findings order by path, code")]
             attention = [
                 dict(r)
@@ -427,7 +433,7 @@ def create_app(root: Path, allowed_hosts: tuple[str, ...] = LOCAL_HOSTS) -> Fast
     @app.get("/boards", response_class=HTMLResponse)
     def boards(request: Request):
         with connect(root) as db:
-            rows = [dict(r) for r in db.execute("select * from boards order by name")]
+            rows = with_migration([dict(r) for r in db.execute("select * from boards order by name")])
         return page(request, "boards.html", boards=rows)
 
     @app.get("/boards/{name}", response_class=HTMLResponse)

@@ -4,7 +4,7 @@
 <h1>Boards</h1>
 {% if boards %}
 <table>
-  <thead><tr><th>Board</th><th>Status</th><th>Scanned at</th><th class="num">Parts</th><th class="num">With IPN</th><th class="num">Errors</th><th class="num">Warnings</th><th class="num">Notes</th></tr></thead>
+  <thead><tr><th>Board</th><th>Status</th><th>Scanned at</th><th class="num">Parts</th><th class="num">With IPN</th><th class="num">Errors</th><th class="num">Warnings</th><th class="num">Notes</th><th>Library parts</th></tr></thead>
   <tbody>
   {% for b in boards %}
     <tr>
@@ -16,6 +16,7 @@
       <td class="num sev-error">{{ b.errors }}</td>
       <td class="num sev-warning">{{ b.warnings }}</td>
       <td class="num sev-info">{{ b.infos }}</td>
+      <td><a href="/boards/{{ b.name }}/migrate">Migrate</a><div class="muted">{{ b.confirmed }} match{{ "" if b.confirmed == 1 else "es" }} confirmed</div></td>
     </tr>
   {% endfor %}
   </tbody>

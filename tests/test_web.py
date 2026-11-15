@@ -165,3 +165,12 @@ def test_serve_binds_only_to_localhost(site, monkeypatch):
     monkeypatch.setattr(uvicorn, "run", lambda app, **kwargs: calls.update(kwargs))
     assert main(["--root", str(root), "serve", "--port", "9999"]) == 0
     assert calls["host"] == "127.0.0.1" and calls["port"] == 9999
+
+
+def test_boards_list_and_overview_link_to_migration_with_confirmed_count(site):
+    root, client = site
+    for url in ("/boards", "/"):
+        page = client.get(url).text
+        assert 'href="/boards/demo/migrate"' in page and "0 matches confirmed" in page
+    write(root, "migrations/demo.yaml", "board: demo\nmatches:\n- ipn: RES-000123\n  designators: R1 R2\n")
+    assert "1 match confirmed" in client.get("/boards").text

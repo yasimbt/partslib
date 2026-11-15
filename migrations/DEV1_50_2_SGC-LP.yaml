@@ -1,0 +1,12 @@
+# Board parts matched to library parts for DEV1_50_2_SGC-LP, confirmed by hand (spec section 9).
+# Written by the dashboard; the board itself is changed in KiCad.
+board: DEV1_50_2_SGC-LP
+matches:
+- lib_id: JLCPCB_SYMBOL_DIR:0603,100pF
+  value: 100pF
+  footprint: JLCPCB:C_0603
+  mpn: CL10C101JB8NNNC
+  lcsc: C14858
+  ipn: CAP-000002
+  designators: C1 C2 C13 C14 C21 C22 C29 C30 C37 C38 C48 C52 C56 C68 C72
+  confirmed: 2026-11-15

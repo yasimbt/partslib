@@ -50,3 +50,11 @@ matches:
   ipn: DIO-000001
   designators: D12 D13 D14 D15 D17 D18
   confirmed: 2026-11-15
+- lib_id: JLCPCB_SYMBOL_DIR:0603,43kΩ
+  value: 43kΩ
+  footprint: JLCPCB:R_0603
+  mpn: 0603WAF4302T5E
+  lcsc: C23172
+  ipn: RES-000005
+  designators: R42 R46 R50 R62 R66
+  confirmed: 2026-11-15

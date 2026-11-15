@@ -34,6 +34,14 @@ matches:
   ipn: CAP-000004
   designators: C9 C82 C83 C84 C85
   confirmed: 2026-11-15
+- lib_id: JLCPCB_SYMBOL_DIR:0603,2.2uF
+  value: 2.2uF
+  footprint: JLCPCB:C_0603
+  mpn: CL10A225KO8NNNC
+  lcsc: C23630
+  ipn: CAP-000006
+  designators: C7 C8 C19 C20 C27 C28 C35 C36 C43 C44
+  confirmed: 2026-11-15
 - lib_id: AKL_SYMBOL_DIR:D_Schottky_Generic
   value: SDM03U40-7
   footprint: Diode_SMD_AKL:D_SOD-523

@@ -1,0 +1,16 @@
+ipn: IC-000001
+status: draft
+category: ic
+description: STMicroelectronics Arm Cortex-M4 MCU, 512KB flash, 128KB RAM, 170 MHz, 1.71-3.6V, 52 GPIO, LQFP64
+params:
+  package: LQFP-64
+symbol: MCU_ST_STM32G4:STM32G474RETx
+footprint: Package_QFP:LQFP-64_10x10mm_P0.5mm
+model: Package_QFP/LQFP-64_10x10mm_P0.5mm.step
+datasheet: https://www.st.com/resource/en/datasheet/stm32g474re.pdf
+mpns:
+- manufacturer: STMicroelectronics
+  mpn: STM32G474RET6
+  lcsc: C521608
+  lifecycle: unknown
+notes: Imported from KiCad's libraries

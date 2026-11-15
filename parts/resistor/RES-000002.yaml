@@ -1,5 +1,5 @@
 ipn: RES-000002
-status: draft
+status: released
 category: resistor
 description: 2.2 Ω 1% 0.1 W thick film, 0603
 params:
@@ -11,7 +11,8 @@ params:
   technology: thick_film
 symbol: Device:R
 footprint: Resistor_SMD:R_0603_1608Metric
-footprint_checked: null
+footprint_checked: 2026-11-15
+checked_by: datasheet-check (claude-code (claude-opus-5-5)), evidence in verification/RES-000002.yaml
 model: Resistor_SMD/R_0603_1608Metric.step
 datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_2206010130_UNI-ROYAL-Uniroyal-Elec-0603WAF220KT5E_C22939.pdf
 mpns:
@@ -19,7 +20,7 @@ mpns:
   mpn: 0603WAF220KT5E
   lcsc: C22939
   lifecycle: unknown
-  verified: null
+  verified: 2026-11-15
 supersedes: null
 superseded_by: null
-notes: 'Imported 2026-11-05 from the C22939 fields on DEV1_50_2_SGC-LP (JLCPCB catalogue data). Not yet checked against the datasheet: set mpns[0].verified and footprint_checked, then release.'
+notes: Imported 2026-11-05 from the C22939 fields on DEV1_50_2_SGC-LP (JLCPCB catalogue data).

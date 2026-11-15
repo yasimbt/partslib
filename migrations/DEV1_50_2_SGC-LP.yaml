@@ -74,6 +74,54 @@ matches:
   ipn: DIO-000001
   designators: D12 D13 D14 D15 D17 D18
   confirmed: 2026-11-15
+- lib_id: AKL_SYMBOL_DIR:D_Schottky_Generic
+  value: SDM03U40-7
+  footprint: Diode_SMD_AKL:D_SOD-523
+  mpn: SDM03U40-7
+  lcsc: ''
+  ipn: DIO-000001
+  designators: D12 D13 D14 D15 D17 D18
+  confirmed: 2026-11-15
+- lib_id: Power_Management:EPC23102
+  value: EPC23108
+  footprint: Package_DFN_QFN:EPC_QFN-13-3EP_3.5x5mm_P0.5mm
+  mpn: EPC23108
+  lcsc: ''
+  ipn: IC-000003
+  designators: U2 U4 U5 U6 U7
+  confirmed: 2026-11-15
+- lib_id: JLCPCB_SYMBOL_DIR:0603,0Ω
+  value: 0Ω
+  footprint: JLCPCB:R_0603
+  mpn: 0603WAF0000T5E
+  lcsc: C21189
+  ipn: RES-000001
+  designators: R3 R14 R21 R28 R35 R43 R47 R51 R63 R67
+  confirmed: 2026-11-15
+- lib_id: JLCPCB_SYMBOL_DIR:0603,2.2Ω
+  value: 2.2Ω
+  footprint: JLCPCB:R_0603
+  mpn: 0603WAF220KT5E
+  lcsc: C22939
+  ipn: RES-000002
+  designators: R1 R2 R4 R5 R12 R13 R15 R16 R19 R20 R22 R23 R26 R27 R29 R30 R33 R34 R36 R37
+  confirmed: 2026-11-15
+- lib_id: JLCPCB_SYMBOL_DIR:0603,10Ω
+  value: 10Ω
+  footprint: JLCPCB:R_0603
+  mpn: 0603WAF100JT5E
+  lcsc: C22859
+  ipn: RES-000003
+  designators: R6 R7 R17 R18 R24 R25 R31 R32 R38 R39
+  confirmed: 2026-11-15
+- lib_id: JLCPCB_SYMBOL_DIR:0603,3kΩ
+  value: 3kΩ
+  footprint: JLCPCB:R_0603
+  mpn: 0603WAF3001T5E
+  lcsc: C4211
+  ipn: RES-000004
+  designators: R41 R45 R49 R53 R61 R65
+  confirmed: 2026-11-15
 - lib_id: JLCPCB_SYMBOL_DIR:0603,43kΩ
   value: 43kΩ
   footprint: JLCPCB:R_0603
@@ -81,4 +129,12 @@ matches:
   lcsc: C23172
   ipn: RES-000005
   designators: R42 R46 R50 R62 R66
+  confirmed: 2026-11-15
+- lib_id: JLCPCB_SYMBOL_DIR:0603,100kΩ
+  value: 100kΩ
+  footprint: JLCPCB:R_0603
+  mpn: 0603WAF1003T5E
+  lcsc: C25803
+  ipn: RES-000006
+  designators: R40 R44 R48 R52 R60 R64
   confirmed: 2026-11-15

@@ -1,0 +1,60 @@
+ipn: RES-000001
+checked: 2026-11-15
+method: 'datasheet-check: claude-code (claude-opus-5-5) extracts, partslib compares'
+model: claude-code (claude-opus-5-5)
+datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_2411221126_UNI-ROYAL-Uniroyal-Elec-0603WAF0000T5E_C21189.pdf
+datasheet_sha256: d20b4e5f35745009db079d282eee44b798b9bd27c26033ae50d6a7cd4fc6b9cb
+tolerances_mm:
+  pad: 0.25
+  pitch: 0.02
+checks:
+- name: datasheet covers the MPN
+  outcome: pass
+  detail: 0603WAF0000T5E
+  page: 2
+  quote: Part No. includes 14 codes shown as below
+- name: value resistance_ohm
+  outcome: pass
+  detail: 0 matches '0Ω'
+  page: 2
+  quote: 8th~10th codes are the significant figures of resistance value, and the 11th code is the power of ten. 0=10⁰
+- name: value tolerance_pct
+  outcome: pass
+  detail: 1 matches '±1%'
+  page: 2
+  quote: F=±1%
+- name: value power_w
+  outcome: pass
+  detail: 0.1 matches '1/10W'
+  page: 2
+  quote: WA=1/10W
+- name: value voltage_v
+  outcome: pass
+  detail: 75 matches '75V'
+  page: 5
+  quote: 0603 75V 150V 300V
+- name: value package
+  outcome: pass
+  detail: 0603 matches '0603'
+  page: 2
+  quote: '0603'
+- name: value technology
+  outcome: pass
+  detail: thick_film matches 'Thick film'
+  page: 1
+  quote: Thick Film Chip Resistors
+- name: footprint pad count
+  outcome: pass
+  detail: 2 pads
+  page: 8
+  quote: ''
+- name: footprint pad size
+  outcome: pass
+  detail: 2 × 0.65×0.8 mm within 0.25 mm
+  page: 8
+  quote: ''
+- name: footprint pad gap
+  outcome: pass
+  detail: footprint 0.850 mm, datasheet 0.9 mm
+  page: 8
+  quote: ''

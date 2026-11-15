@@ -1,0 +1,20 @@
+ipn: CAP-000007
+status: draft
+category: capacitor
+description: 1 µF 10% 100 V X7S MLCC, 0805
+params:
+  capacitance_f: 1.0e-06
+  tolerance_pct: 10
+  voltage_v: 100
+  dielectric: X7S
+  package: 0805
+symbol: Device:C
+footprint: Capacitor_SMD:C_0805_2012Metric
+model: Capacitor_SMD/C_0805_2012Metric.step
+datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_1811141815_Murata-Electronics-GCM21BC72A105KE36L_C126585.pdf
+mpns:
+- manufacturer: Murata Electronics
+  mpn: GCM21BC72A105KE36L
+  lcsc: C126585
+  lifecycle: unknown
+notes: Imported from KiCad's libraries

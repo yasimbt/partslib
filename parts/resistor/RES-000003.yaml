@@ -19,7 +19,7 @@ mpns:
 - manufacturer: UNI-ROYAL
   mpn: 0603WAF100JT5E
   lcsc: C22859
-  lifecycle: unknown
+  lifecycle: active
   verified: 2026-11-15
 supersedes: null
 superseded_by: null

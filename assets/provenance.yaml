@@ -16,3 +16,6 @@
 - {kind: "symbol", id: "MCU_ST_STM32G4:STM32G474RETx", source: "KiCad official libraries, as installed with KiCad", licence: "CC-BY-SA-4.0 WITH KiCad-libraries-exception", version: "10.0.8"}
 - {kind: "footprint", id: "Package_QFP:LQFP-64_10x10mm_P0.5mm", source: "KiCad official libraries, as installed with KiCad", licence: "CC-BY-SA-4.0 WITH KiCad-libraries-exception", version: "10.0.8"}
 - {kind: "model", id: "Package_QFP/LQFP-64_10x10mm_P0.5mm.step", source: "KiCad official libraries, as installed with KiCad", licence: "CC-BY-SA-4.0 WITH KiCad-libraries-exception", version: "10.0.8"}
+- {kind: "symbol", id: "Reference_Voltage:REF2025", source: "KiCad official libraries, as installed with KiCad", licence: "CC-BY-SA-4.0 WITH KiCad-libraries-exception", version: "10.0.8"}
+- {kind: "footprint", id: "Package_TO_SOT_SMD:SOT-23-5", source: "KiCad official libraries, as installed with KiCad", licence: "CC-BY-SA-4.0 WITH KiCad-libraries-exception", version: "10.0.8"}
+- {kind: "model", id: "Package_TO_SOT_SMD/SOT-23-5.step", source: "KiCad official libraries, as installed with KiCad", licence: "CC-BY-SA-4.0 WITH KiCad-libraries-exception", version: "10.0.8"}

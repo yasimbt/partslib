@@ -1,0 +1,16 @@
+ipn: IC-000002
+status: draft
+category: ic
+description: 2.5 V and 1.25 V dual-output voltage reference, 0.05%, 8 ppm/°C, SOT-23-5
+params:
+  package: SOT-23-5
+symbol: Reference_Voltage:REF2025
+footprint: Package_TO_SOT_SMD:SOT-23-5
+model: Package_TO_SOT_SMD/SOT-23-5.step
+datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_2303021000_Texas-Instruments-REF2025AIDDCR_C962078.pdf
+mpns:
+- manufacturer: Texas Instruments
+  mpn: REF2025AIDDCR
+  lcsc: C962078
+  lifecycle: unknown
+notes: Imported from KiCad's libraries

@@ -1,0 +1,16 @@
+ipn: DIO-000001
+status: draft
+category: diode
+description: Schottky diode, 30 V, 30 mA, SOD-523
+params:
+  package: SOD-523
+symbol: LCSC:SDM03U40-7
+footprint: LCSC:SOD-523F_L1.2-W0.8-LS1.7-RD
+model: LCSC/SOD-523F_L1.2-W0.8-H0.6-LS1.6.step
+datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_1806060541_Diodes-Incorporated-SDM03U40-7_C151333.pdf
+mpns:
+- manufacturer: Diodes Incorporated
+  mpn: SDM03U40-7
+  lcsc: C151333
+  lifecycle: unknown
+notes: Imported from LCSC C151333 via EasyEDA

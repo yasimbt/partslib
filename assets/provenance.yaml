@@ -7,3 +7,6 @@
 - {kind: footprint, id: "Resistor_SMD:R_0603_1608Metric", source: KiCad official libraries, as installed with KiCad, licence: CC-BY-SA-4.0 WITH KiCad-libraries-exception, version: "10.0.8"}
 - {kind: model, id: "Capacitor_SMD/C_0603_1608Metric.step", source: KiCad official libraries, as installed with KiCad, licence: CC-BY-SA-4.0 WITH KiCad-libraries-exception, version: "10.0.8"}
 - {kind: model, id: "Resistor_SMD/R_0603_1608Metric.step", source: KiCad official libraries, as installed with KiCad, licence: CC-BY-SA-4.0 WITH KiCad-libraries-exception, version: "10.0.8"}
+- {kind: "symbol", id: "LCSC:SDM03U40-7", source: "EasyEDA CAD data for LCSC C151333, converted by easyeda2kicad", licence: "NOASSERTION", version: "easyeda2kicad 1.0.1"}
+- {kind: "footprint", id: "LCSC:SOD-523F_L1.2-W0.8-LS1.7-RD", source: "EasyEDA CAD data for LCSC C151333, converted by easyeda2kicad", licence: "NOASSERTION", version: "easyeda2kicad 1.0.1"}
+- {kind: "model", id: "LCSC/SOD-523F_L1.2-W0.8-H0.6-LS1.6.step", source: "EasyEDA CAD data for LCSC C151333, converted by easyeda2kicad", licence: "NOASSERTION", version: "easyeda2kicad 1.0.1"}

@@ -1,0 +1,55 @@
+ipn: CAP-000003
+checked: 2026-11-15
+method: 'datasheet-check: claude-code (claude-opus-5-5) extracts, partslib compares'
+model: claude-code (claude-opus-5-5)
+datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_FH--Guangdong-Fenghua-Advanced-Tech-0603B103K500NT_C57112.pdf
+datasheet_sha256: 705023d3be0454148a96fc2715d249a32d8ff442e70b64d1116d3490ed1d8136
+tolerances_mm:
+  pad: 0.25
+  pitch: 0.02
+checks:
+- name: datasheet covers the MPN
+  outcome: pass
+  detail: 0603B103K500NT
+  page: 4
+  quote: How To Order 0805 CG 102 K 500 N T
+- name: value capacitance_f
+  outcome: pass
+  detail: 10n matches '10nF'
+  page: 10
+  quote: 10nF DA DA DA DA DA
+- name: value tolerance_pct
+  outcome: pass
+  detail: 10 matches '±10%'
+  page: 4
+  quote: K ±10%
+- name: value voltage_v
+  outcome: pass
+  detail: 50 matches '50V'
+  page: 4
+  quote: 500 50×10⁰
+- name: value dielectric
+  outcome: pass
+  detail: X7R matches 'X7R'
+  page: 4
+  quote: B X7R
+- name: value package
+  outcome: pass
+  detail: 0603 matches '0603'
+  page: 4
+  quote: 0603 0603 1.60×0.80
+- name: footprint pad count
+  outcome: pass
+  detail: 2 pads
+  page: 28
+  quote: ''
+- name: footprint pad size
+  outcome: pass
+  detail: 2 × 0.65×0.7 mm within 0.25 mm
+  page: 28
+  quote: ''
+- name: footprint pad gap
+  outcome: pass
+  detail: footprint 0.650 mm, datasheet 0.7 mm
+  page: 28
+  quote: ''

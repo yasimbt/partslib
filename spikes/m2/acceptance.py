@@ -6,6 +6,9 @@ for this test only: releasing a real part needs its datasheet checked (spec 5.4)
 the repository stay as they are. KiCad runs against an empty config directory that only
 `partslib install` writes to, and the new project has no library tables of its own. ${PARTSLIB} is
 removed from the environment, so it can only come from the installed config.
+
+With --real, the copy keeps every part's status as it is in the repository, so only parts that were
+really released are built: the M2 acceptance run itself.
 """
 
 import json
@@ -41,11 +44,11 @@ def stable_uuid(name: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"partslib/m2/{name}"))
 
 
-def released_copy(work: Path) -> Path:
+def released_copy(work: Path, real: bool = False) -> Path:
     root = work / "library"
     for name in ("categories", "parts", "assets"):
         shutil.copytree(REPO / name, root / name)
-    for path in (root / "parts").rglob("*.yaml"):
+    for path in (root / "parts").rglob("*.yaml") if not real else ():
         part = yaml.safe_load(path.read_text(encoding="utf-8"))
         part["status"] = "released"
         part["footprint_checked"] = "2026-11-05"
@@ -167,7 +170,8 @@ def main() -> int:
     work = Path(os.environ.get("M2_WORK") or tempfile.mkdtemp(prefix="partslib-m2-"))
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
-    root = released_copy(work)
+    real = "--real" in sys.argv[1:]
+    root = released_copy(work, real)
     base_env = {k: v for k, v in os.environ.items() if k != "PARTSLIB"}
     base_env["PYTHONPATH"] = str(REPO / "src")
     print(f"working directory {work}\n")
@@ -175,7 +179,10 @@ def main() -> int:
     result = run(*PARTSLIB, "--root", root, "build", env=base_env)
     report("build succeeds", result.returncode == 0, (result.stdout + result.stderr).strip().splitlines()[0])
     placed = placed_parts(root)
-    report("every part is generated", len(placed) == len(list((root / "parts").rglob("*.yaml"))), f"{len(placed)} symbols")
+    statuses = {p.stem: yaml.safe_load(p.read_text(encoding="utf-8")).get("status") for p in (root / "parts").rglob("*.yaml")}
+    released = sorted(ipn for ipn, status in statuses.items() if status == "released")
+    report("every released part is generated", sorted(ipn for _lib, ipn, _b, _f in placed) == released,
+           f"{len(placed)} symbols{' (real releases: ' + ', '.join(released) + ')' if real else ''}")
 
     installed = work / "config-installed"
     version = run(KICAD_CLI, "version").stdout.strip().rsplit(".", 1)[0]

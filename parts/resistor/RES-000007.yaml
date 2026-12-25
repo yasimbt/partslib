@@ -1,0 +1,21 @@
+ipn: RES-000007
+status: draft
+category: resistor
+description: 10 kΩ 1% 0.1 W thick film, 0603
+params:
+  resistance_ohm: 10000
+  tolerance_pct: 1
+  power_w: 0.1
+  voltage_v: 75
+  package: '0603'
+  technology: thick_film
+symbol: Device:R
+footprint: Resistor_SMD:R_0603_1608Metric
+model: Resistor_SMD/R_0603_1608Metric.step
+datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_2206010045_UNI-ROYAL-Uniroyal-Elec-0603WAF1002T5E_C25804.pdf
+mpns:
+- manufacturer: UNI-ROYAL
+  mpn: 0603WAF1002T5E
+  lcsc: C25804
+  lifecycle: unknown
+notes: 'Added 2026-12-25 for DEV1_50_2_SGC-LP SCH-22/27 (OCDn pull-up and deglitch), from LCSC C25804 (JLCPCB catalogue data via partslib search: Basic part).'

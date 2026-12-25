@@ -6,8 +6,16 @@
 <h1><span class="mono">{{ part.ipn }}</span> {{ status(part.status) }}</h1>
 <p class="actions">
   {% if part.status == "draft" %}
-  <form method="post" action="/parts/{{ part.ipn }}/verify" style="display:inline" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='Reading the datasheet, about a minute…'">
+  <form method="post" action="/parts/{{ part.ipn }}/verify" style="display:inline" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='Reading the datasheet, a few minutes…'">
     <input type="hidden" name="csrf" value="{{ csrf_token }}">
+    <select name="reader" aria-label="Who reads the datasheet">
+      <option value="claude-code" selected>Claude Code (your Claude plan)</option>
+      <option value="api">Claude API (billed per use)</option>
+    </select>
+    <select name="model" aria-label="Model">
+      <option value="claude-haiku-5-5" selected>Haiku 5.5</option>
+      <option value="claude-opus-5-5">Opus 5.5</option>
+    </select>
     <button type="submit" class="primary">Check datasheet automatically</button>
   </form>
   <a class="button" href="/parts/{{ part.ipn }}/release">Check it myself</a>

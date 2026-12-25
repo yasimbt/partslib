@@ -196,7 +196,7 @@ def test_the_dashboard_button_checks_and_shows_the_evidence(draft, monkeypatch):
     page = client.get("/parts/RES-000123").text
     assert "Check datasheet automatically" in page
     token = re.search(r'name="csrf" value="([^"]+)"', page).group(1)
-    result = client.post("/parts/RES-000123/verify", data={"csrf": token}).text
+    result = client.post("/parts/RES-000123/verify", data={"csrf": token, "reader": "api"}).text
     assert "is released" in result and "p.5" in result
     assert "Checked by datasheet-check" in client.get("/parts/RES-000123").text
 
@@ -333,3 +333,90 @@ def test_unequal_pads_give_the_gap_between_their_facing_edges():
 def test_text_values_match_with_or_without_separators(ours, theirs, same):
     pattern = rf"(?<![0-9A-Z]){verify._loose(ours)}(?![0-9A-Z])"
     assert (re.search(pattern, theirs.upper()) is not None) is same
+
+
+# --- Claude Code reading the datasheet headless, on the user's Claude login -------------------------
+
+class FakeClaudeCode:
+    """Stands in for `claude -p`: records the command and answers like its JSON output."""
+
+    def __init__(self, answer=None, is_error: bool = False, returncode: int = 0, stdout: str | None = None):
+        self.calls = []
+        self.answer, self.is_error, self.returncode, self.stdout = answer or facts(), is_error, returncode, stdout
+
+    def __call__(self, command, **kwargs):
+        self.calls.append((command, kwargs))
+        out = self.stdout if self.stdout is not None else json.dumps({
+            "type": "result", "is_error": self.is_error, "result": "boom" if self.is_error else "",
+            "structured_output": None if self.is_error else self.answer,
+            "modelUsage": {"claude-haiku-5-5": {"outputTokens": 900}, "claude-haiku-4-5": {"outputTokens": 10}},
+        })
+        return SimpleNamespace(returncode=self.returncode, stdout=out, stderr="")
+
+
+@pytest.fixture
+def claude_code(monkeypatch):
+    fake = FakeClaudeCode()
+    monkeypatch.setattr("anthropic.Anthropic", no_api)
+    monkeypatch.setattr(verify, "_claude_executable", lambda: "/usr/local/bin/claude")
+    monkeypatch.setattr(verify, "_run_claude_code", fake)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-should-not-be-passed")
+    return fake
+
+
+def test_claude_code_reads_the_datasheet_and_partslib_releases_the_part(draft, claude_code):
+    result = verify.verify(draft, "RES-000123", reader="claude-code")
+    assert result.released and result.model == "claude-code (claude-haiku-5-5)"
+    evidence = yaml.safe_load((draft / "verification/RES-000123.yaml").read_text(encoding="utf-8"))
+    assert evidence["model"] == "claude-code (claude-haiku-5-5)"
+    command, kwargs = claude_code.calls[0]
+    assert command[command.index("--tools") + 1] == "Read" and "--bare" not in command
+    assert json.loads(command[command.index("--json-schema") + 1]) == verify.SCHEMA
+    assert command[command.index("--add-dir") + 1] == str(draft / "build/datasheets")  # the PDF's folder only
+    assert "--strict-mcp-config" in command  # no MCP servers, so only Read is available
+    assert "ANTHROPIC_API_KEY" not in kwargs["env"]  # an API key would bill the API instead of the plan
+    assert not Path(kwargs["cwd"]).is_relative_to(draft)
+
+
+def test_claude_code_facts_that_break_the_schema_are_refused(draft, claude_code):
+    claude_code.answer = {**facts(), "extra": 1}
+    with pytest.raises(verify.VerifyError, match="unexpected 'extra'"):
+        verify.verify(draft, "RES-000123", reader="claude-code")
+    assert not (draft / "verification/RES-000123.yaml").exists()
+
+
+@pytest.mark.parametrize("change, problem", [
+    ({"is_error": True}, "Claude Code failed: boom"),
+    ({"stdout": "", "returncode": 1}, "Claude Code failed"),
+    ({"answer": None, "stdout": json.dumps({"is_error": False, "structured_output": None})}, "no facts"),
+])
+def test_a_claude_code_failure_is_an_error_not_a_pass(draft, claude_code, change, problem):
+    for key, value in change.items():
+        setattr(claude_code, key, value)
+    with pytest.raises(verify.VerifyError, match=problem):
+        verify.verify(draft, "RES-000123", reader="claude-code")
+
+
+def test_the_dashboard_reads_with_claude_code_by_default(draft, claude_code):
+    client = TestClient(create_app(draft, allowed_hosts=("testserver",)))
+    page = client.get("/parts/RES-000123").text
+    assert '<option value="claude-code" selected>' in page
+    token = re.search(r'name="csrf" value="([^"]+)"', page).group(1)
+    result = client.post("/parts/RES-000123/verify", data={"csrf": token}).text
+    assert "is released" in result and "claude-code (claude-haiku-5-5)" in result
+    assert claude_code.calls
+
+
+def test_the_dashboard_refuses_an_unknown_reader(draft, claude_code):
+    client = TestClient(create_app(draft, allowed_hosts=("testserver",)))
+    token = re.search(r'name="csrf" value="([^"]+)"', client.get("/parts/RES-000123").text).group(1)
+    response = client.post("/parts/RES-000123/verify", data={"csrf": token, "reader": "shell"})
+    assert response.status_code == 422 and not claude_code.calls
+
+
+def test_cli_reader_claude_code(draft, claude_code, capsys, monkeypatch):
+    monkeypatch.chdir(draft)  # a relative --root must still give Claude Code an absolute PDF path
+    assert main(["--root", ".", "verify", "RES-000123", "--reader", "claude-code"]) == 0
+    assert "released (read by claude-code (claude-haiku-5-5))" in capsys.readouterr().out
+    command = claude_code.calls[0][0]
+    assert Path(command[command.index("--add-dir") + 1]).is_absolute()

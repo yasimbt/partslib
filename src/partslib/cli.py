@@ -82,6 +82,8 @@ def build_parser() -> argparse.ArgumentParser:
     verify_parser.add_argument("--no-release", action="store_true", help="report only; release nothing")
     verify_parser.add_argument("--model", default="claude-haiku-5-5", choices=("claude-haiku-5-5", "claude-opus-5-5"),
                                help="model that reads the datasheet (default: claude-haiku-5-5, the cheapest)")
+    verify_parser.add_argument("--reader", default="api", choices=("api", "claude-code"),
+                               help="who reads the datasheet: the Claude API (default), or Claude Code on your Claude login")
     verify_parser.add_argument("--question", action="store_true",
                                help="print what to report about one part, the facts schema and the datasheet's path; call nothing")
     verify_parser.add_argument("--facts", type=Path, metavar="FILE",
@@ -232,7 +234,8 @@ def _run_verify(args: argparse.Namespace) -> int:
     released = needs_you = 0
     for ipn in ipns:
         try:
-            result = verify.verify(args.root, ipn, release=not args.no_release, model=args.model, facts=facts, read_by=args.read_by)
+            result = verify.verify(args.root, ipn, release=not args.no_release, model=args.model, facts=facts, read_by=args.read_by,
+                                   reader=args.reader)
         except verify.VerifyError as error:
             print(f"{ipn}: not checked: {error}")
             needs_you += 1

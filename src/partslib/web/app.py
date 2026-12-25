@@ -18,6 +18,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.concurrency import run_in_threadpool
 
 from partslib import edit, importer, migrate, sources, verify
 from partslib.board import BoardError, load_boards
@@ -281,9 +282,14 @@ def create_app(root: Path, allowed_hosts: tuple[str, ...] = LOCAL_HOSTS) -> Fast
 
     @app.post("/parts/{ipn}/verify", response_class=HTMLResponse)
     async def verify_submit(request: Request, ipn: str):
-        await posted(request)
+        form = await posted(request)
+        reader = str(form.get("reader") or "claude-code")
+        model = str(form.get("model") or verify.MODEL)
+        if reader not in verify.READERS or model not in verify.MODELS:
+            return page(request, "verify.html", status_code=422, ipn=ipn, result=None, error="unknown reader or model")
         try:
-            result = verify.verify(root, ipn)
+            # Reading a datasheet takes minutes; off the event loop, the rest of the dashboard keeps working.
+            result = await run_in_threadpool(verify.verify, root, ipn, model=model, reader=reader)
         except verify.VerifyError as error:
             return page(request, "verify.html", status_code=422, ipn=ipn, result=None, error=str(error))
         except (edit.Rejected, edit.EditError) as problem:

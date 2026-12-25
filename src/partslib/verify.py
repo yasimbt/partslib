@@ -14,8 +14,12 @@ import base64
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
+import tempfile
 import urllib.error
 import urllib.request
 
@@ -32,6 +36,8 @@ FALLBACK_MODELS = {"claude-opus-5-5"}
 PAD_TOLERANCE_MM = 0.25  # pad size and pad-to-pad spacing: manufacturer and IPC patterns differ a little
 PITCH_TOLERANCE_MM = 0.02  # pitch must match: a wrong pitch means a wrong package
 MAX_PDF_BYTES = 24 * 1024 * 1024  # base64 grows it by a third; the request limit is 32 MB
+READERS = ("api", "claude-code")  # who extracts: the Claude API, or Claude Code on the user's subscription
+CLAUDE_CODE_TIMEOUT_S = 15 * 60  # a long datasheet is read 20 pages at a time
 
 SYSTEM = (
     "You read electronic component datasheets and report exactly what they state about one part. "
@@ -281,6 +287,59 @@ def extract(client, pdf: bytes, question: str, model: str = MODEL) -> tuple[dict
         raise VerifyError("Claude's answer was not valid JSON") from None
 
 
+_run_claude_code = subprocess.run  # tests replace this, never a real run
+
+
+def _claude_executable() -> str:
+    found = shutil.which("claude") or next(
+        (str(p) for p in (Path.home() / ".local/bin/claude", Path.home() / ".claude/local/claude") if p.is_file()), None)
+    if found is None:
+        raise VerifyError("Claude Code is not installed: the `claude` command was not found")
+    return found
+
+
+def extract_with_claude_code(pdf_path: Path, question: str, model: str = MODEL) -> tuple[dict, str]:
+    """Have Claude Code read the datasheet headless, on the user's own Claude login rather than the API.
+    It gets only the Read tool, confined to the datasheet's folder, and must answer in SCHEMA; the answer
+    is still validated here as strictly as a --facts file. Returns the facts and who read them."""
+    pdf_path = pdf_path.resolve()  # Claude Code runs in a temporary folder
+    prompt = (
+        f"{question}\n\nThe datasheet is the PDF at {pdf_path}. Read it with the Read tool, using the pages "
+        "parameter for long PDFs, and look at every page that could hold these facts before answering. "
+        "Answer only from this datasheet. In each `value` put only the value and its unit as the datasheet "
+        "prints them, such as 2.2µF, ±10%, 16V or X5R; any decoding or explanation belongs in the quote."
+    )
+    command = [
+        _claude_executable(), "-p", prompt, "--model", model, "--tools", "Read", "--allowedTools", "Read",
+        "--add-dir", str(pdf_path.parent), "--append-system-prompt", SYSTEM, "--no-session-persistence",
+        "--strict-mcp-config", "--output-format", "json", "--json-schema", json.dumps(SCHEMA),
+    ]
+    # With an API key in its environment Claude Code would bill the API; the point is the subscription.
+    env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+    with tempfile.TemporaryDirectory(prefix="partslib-verify-") as cwd:  # outside any repository and its CLAUDE.md
+        try:
+            done = _run_claude_code(command, cwd=cwd, env=env, capture_output=True, text=True, timeout=CLAUDE_CODE_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            raise VerifyError(f"Claude Code took longer than {CLAUDE_CODE_TIMEOUT_S // 60} minutes") from None
+        except OSError as error:
+            raise VerifyError(f"could not start Claude Code: {error.strerror}") from None
+    try:
+        answer = json.loads(done.stdout)
+    except ValueError:
+        detail = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no output"]
+        raise VerifyError(f"Claude Code failed: {detail[0]}") from None
+    if not isinstance(answer, dict) or answer.get("is_error") or done.returncode != 0:
+        message = answer.get("result") if isinstance(answer, dict) else None
+        raise VerifyError(f"Claude Code failed: {message or 'exit status ' + str(done.returncode)}")
+    facts = answer.get("structured_output")
+    if facts is None:
+        raise VerifyError("Claude Code returned no facts")
+    validate_facts(facts)
+    usage = answer.get("modelUsage")
+    used = max(usage, key=lambda m: (usage[m] or {}).get("outputTokens", 0)) if isinstance(usage, dict) and usage else model
+    return facts, f"claude-code ({used})"
+
+
 # --- Facts read by someone else ------------------------------------------------------------------
 
 def validate_facts(facts, schema: dict = SCHEMA, where: str = "facts") -> None:
@@ -480,14 +539,19 @@ def prepare(root: Path, ipn: str) -> Prepared:
 
 
 def verify(root: Path, ipn: str, client=None, release: bool = True, model: str = MODEL,
-           facts: dict | None = None, read_by: str = "") -> Result:
+           facts: dict | None = None, read_by: str = "", reader: str = "api") -> Result:
     """Check a draft. With `facts` (already validated, from load_facts) nobody calls the API:
-    `read_by` names who read the datasheet, and partslib compares exactly as it does for the API."""
+    `read_by` names who read the datasheet, and partslib compares exactly as it does for the API.
+    Otherwise `reader` picks who extracts: the API, or Claude Code on the user's subscription."""
     if facts is not None and not read_by.strip():
         raise VerifyError("facts read outside the API need --read-by, to record who read the datasheet")
+    if reader not in READERS:
+        raise VerifyError(f"unknown reader {reader!r}; use one of {', '.join(READERS)}")
     prepared = prepare(root, ipn)
     record, pins, pads, pdf, raw = prepared.record, prepared.pins, prepared.pads, prepared.pdf, prepared.record.raw
-    if facts is None:
+    if facts is None and reader == "claude-code":
+        facts, model = extract_with_claude_code(prepared.pdf_path, prepared.question, model)
+    elif facts is None:
         if client is None:
             try:
                 import anthropic

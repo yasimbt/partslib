@@ -1,5 +1,5 @@
 ipn: RES-000007
-status: draft
+status: released
 category: resistor
 description: 10 kΩ 1% 0.1 W thick film, 0603
 params:
@@ -11,6 +11,8 @@ params:
   technology: thick_film
 symbol: Device:R
 footprint: Resistor_SMD:R_0603_1608Metric
+footprint_checked: 2026-12-25
+checked_by: datasheet-check (claude-code (claude-opus-5-5)), evidence in verification/RES-000007.yaml
 model: Resistor_SMD/R_0603_1608Metric.step
 datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_2206010045_UNI-ROYAL-Uniroyal-Elec-0603WAF1002T5E_C25804.pdf
 mpns:
@@ -18,4 +20,5 @@ mpns:
   mpn: 0603WAF1002T5E
   lcsc: C25804
   lifecycle: unknown
+  verified: 2026-12-25
 notes: 'Added 2026-12-25 for DEV1_50_2_SGC-LP SCH-22/27 (OCDn pull-up and deglitch), from LCSC C25804 (JLCPCB catalogue data via partslib search: Basic part).'

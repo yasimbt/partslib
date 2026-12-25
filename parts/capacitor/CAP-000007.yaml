@@ -1,5 +1,5 @@
 ipn: CAP-000007
-status: draft
+status: released
 category: capacitor
 description: 1 µF 10% 100 V X7S MLCC, 0805
 params:
@@ -10,6 +10,8 @@ params:
   package: 0805
 symbol: Device:C
 footprint: Capacitor_SMD:C_0805_2012Metric
+footprint_checked: 2026-12-25
+checked_by: datasheet-check (claude-code (claude-haiku-5-5)), evidence in verification/CAP-000007.yaml
 model: Capacitor_SMD/C_0805_2012Metric.step
 datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_1811141815_Murata-Electronics-GCM21BC72A105KE36L_C126585.pdf
 mpns:
@@ -17,4 +19,5 @@ mpns:
   mpn: GCM21BC72A105KE36L
   lcsc: C126585
   lifecycle: unknown
+  verified: 2026-12-25
 notes: Imported from KiCad's libraries

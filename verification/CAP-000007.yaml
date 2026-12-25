@@ -1,0 +1,88 @@
+ipn: CAP-000007
+checked: 2026-12-25
+method: 'datasheet-check: claude-code (claude-haiku-5-5) extracts, partslib compares'
+model: claude-code (claude-haiku-5-5)
+datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_1811141815_Murata-Electronics-GCM21BC72A105KE36L_C126585.pdf
+datasheet_sha256: 49975212a2bf0881b4dc8a31629ccddf574536a181fe0cdd934c0c447d2c0857
+tolerances_mm:
+  pad: 0.25
+  pitch: 0.02
+checks:
+- name: datasheet covers the MPN
+  outcome: pass
+  detail: GCM21BC72A105KE36L
+  page: 2
+  quote: 'GCM21BC72A105KE36 (2012M(0805), X7S(EIA), 1µF, DC 100V). Part number decode: GCM21 = series/dimension (2.0×1.25mm), B = T 1.25mm, C7 = X7S(EIA), 2A = DC 100V rated, 105 = 1µF, K = ±10%, E36 = individual spec, L = φ180mm reel, W8P4, 3000 pcs./reel. Packaging table: "L | φ180mm Reel Plastic Tape W8P4 | 3000 pcs./Reel"'
+  counts: true
+- name: value capacitance_f
+  outcome: pass
+  detail: 1e-06 matches '1µF'
+  page: 2
+  quote: GCM21BC72A105KE36 (2012M(0805), X7S(EIA), 1µF, DC 100V)
+  counts: true
+- name: value tolerance_pct
+  outcome: pass
+  detail: 10 matches '±10%'
+  page: 2
+  quote: 'Capacitance Tolerance: +/-10%  (rated value table); decode: K = Capacitance Tolerance'
+  counts: true
+- name: value voltage_v
+  outcome: pass
+  detail: 100 matches '100V'
+  page: 2
+  quote: '⑤Rated Voltage: DC 100V; decode: 2A = Rated Voltage'
+  counts: true
+- name: value dielectric
+  outcome: pass
+  detail: X7S matches 'X7S'
+  page: 2
+  quote: '④Temperature Characteristics [C7] (Public STD Code : [X7S(EIA)])'
+  counts: true
+- name: value package
+  outcome: pass
+  detail: 0805 matches '2012M(0805)'
+  page: 2
+  quote: 'Size Code : 2012M(0805)'
+  counts: true
+- name: package fit terminal count
+  outcome: pass
+  detail: 2 terminals on 2 edge pads
+  page: 9
+  quote: 'Dimensions(Chip) GCM21 B: L 2.0+/-0.2, W 1.25+/-0.2, T 1.25+/-0.2; e 0.2 to 0.7 and g 0.7 min. (page 2 Size Code table: L 2.0+/-0.2, W 1.25+/-0.2, T 1.25+/-0.2, e 0.2 to 0.7, g 0.7 min.)'
+  counts: true
+- name: package fit terminal tips
+  outcome: pass
+  detail: pad 1 outer edge 1.450 mm from centre, terminal tip at most 1.100 mm
+  page: 9
+  quote: 'Dimensions(Chip) GCM21 B: L 2.0+/-0.2, W 1.25+/-0.2, T 1.25+/-0.2; e 0.2 to 0.7 and g 0.7 min. (page 2 Size Code table: L 2.0+/-0.2, W 1.25+/-0.2, T 1.25+/-0.2, e 0.2 to 0.7, g 0.7 min.)'
+  counts: true
+- name: package fit terminal contact
+  outcome: pass
+  detail: pad 1 inner edge 0.450 mm from centre, shortest terminal reaches in to 0.700 mm
+  page: 9
+  quote: 'Dimensions(Chip) GCM21 B: L 2.0+/-0.2, W 1.25+/-0.2, T 1.25+/-0.2; e 0.2 to 0.7 and g 0.7 min. (page 2 Size Code table: L 2.0+/-0.2, W 1.25+/-0.2, T 1.25+/-0.2, e 0.2 to 0.7, g 0.7 min.)'
+  counts: true
+- name: package fit pad width
+  outcome: pass
+  detail: narrowest pad 1 is 1.450 mm across, terminals at least 1.05 mm wide
+  page: 9
+  quote: 'Dimensions(Chip) GCM21 B: L 2.0+/-0.2, W 1.25+/-0.2, T 1.25+/-0.2; e 0.2 to 0.7 and g 0.7 min. (page 2 Size Code table: L 2.0+/-0.2, W 1.25+/-0.2, T 1.25+/-0.2, e 0.2 to 0.7, g 0.7 min.)'
+  counts: true
+- name: footprint pad count
+  outcome: pass
+  detail: 2 pads
+  page: 8
+  quote: ''
+  counts: false
+- name: footprint pad size
+  outcome: fail
+  detail: datasheet 2 × 1.4×1.65 mm; footprint pads [(1.0, 1.45)]
+  page: 8
+  quote: ''
+  counts: false
+- name: footprint pad gap
+  outcome: fail
+  detail: footprint 0.900 mm, datasheet 1.2 mm
+  page: 8
+  quote: ''
+  counts: false

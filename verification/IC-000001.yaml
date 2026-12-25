@@ -1,0 +1,76 @@
+ipn: IC-000001
+checked: 2026-12-25
+method: 'datasheet-check: claude-code (claude-haiku-5-5) extracts, partslib compares'
+model: claude-code (claude-haiku-5-5)
+datasheet: https://www.st.com/resource/en/datasheet/stm32g474re.pdf
+datasheet_sha256: b018e20dbe34b63a43e49365518b186ef0e0e8e899deeabc1c9f53a3a10c1add
+tolerances_mm:
+  pad: 0.25
+  pitch: 0.02
+checks:
+- name: datasheet covers the MPN
+  outcome: pass
+  detail: STM32G474RET6
+  page: 2
+  quote: 'Table 1 (Device summary), STM32G474xE row: "STM32G474CE, STM32G474ME, STM32G474RE, STM32G474VE, STM32G474QE, STM32G474PE". Ordering decode on page 232 (Table 124): "R = 64 pins", "E = 512 Kbytes", "T = LQFP", "6 = Industrial temperature range, -40 to 85 °C (105 °C junction)". Table 2 (page 16) maps LQFP64 to the STM32G474RE/Rx column.'
+  counts: true
+- name: value package
+  outcome: pass
+  detail: LQFP-64 matches 'LQFP64'
+  page: 210
+  quote: This LQFP is a 64-pin, 10 x 10 mm low-profile quad flat package.
+  counts: true
+- name: pins
+  outcome: pass
+  detail: all 64 pin numbers match
+  page: 57
+  quote: ''
+  counts: true
+- name: package fit terminal count
+  outcome: pass
+  detail: 64 terminals on 64 edge pads
+  page: 210
+  quote: This LQFP is a 64-pin, 10 x 10 mm low-profile quad flat package.
+  counts: true
+- name: package fit terminal tips
+  outcome: pass
+  detail: pad 1 outer edge 6.450 mm from centre, terminal tip at most 6.000 mm
+  page: 210
+  quote: This LQFP is a 64-pin, 10 x 10 mm low-profile quad flat package.
+  counts: true
+- name: package fit terminal contact
+  outcome: pass
+  detail: pad 1 inner edge 4.900 mm from centre, shortest terminal reaches in to 5.550 mm
+  page: 210
+  quote: This LQFP is a 64-pin, 10 x 10 mm low-profile quad flat package.
+  counts: true
+- name: package fit pad width
+  outcome: pass
+  detail: narrowest pad 1 is 0.300 mm across, terminals at least 0.17 mm wide
+  page: 210
+  quote: This LQFP is a 64-pin, 10 x 10 mm low-profile quad flat package.
+  counts: true
+- name: package fit pitch
+  outcome: pass
+  detail: footprint 0.500 mm, datasheet 0.5 mm
+  page: 210
+  quote: This LQFP is a 64-pin, 10 x 10 mm low-profile quad flat package.
+  counts: true
+- name: footprint pad count
+  outcome: pass
+  detail: 64 pads
+  page: 211
+  quote: ''
+  counts: false
+- name: footprint pad size
+  outcome: fail
+  detail: datasheet 64 × 0.3×1.2 mm; footprint pads [(0.3, 1.55)]
+  page: 211
+  quote: ''
+  counts: false
+- name: footprint pitch
+  outcome: pass
+  detail: footprint 0.500 mm, datasheet 0.5 mm
+  page: 211
+  quote: ''
+  counts: false

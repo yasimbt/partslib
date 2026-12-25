@@ -1,0 +1,20 @@
+ipn: CAP-000008
+status: draft
+category: capacitor
+description: 1 nF 10% 50 V X7R MLCC, 0603
+params:
+  capacitance_f: 1.0e-09
+  tolerance_pct: 10
+  voltage_v: 50
+  dielectric: X7R
+  package: '0603'
+symbol: Device:C
+footprint: Capacitor_SMD:C_0603_1608Metric
+model: Capacitor_SMD/C_0603_1608Metric.step
+datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL10B102KB8NNNC_C1588.pdf
+mpns:
+- manufacturer: Samsung Electro-Mechanics
+  mpn: CL10B102KB8NNNC
+  lcsc: C1588
+  lifecycle: unknown
+notes: 'Added 2026-12-25 for DEV1_50_2_SGC-LP SCH-22/27 (OCDn pull-up and deglitch), from LCSC C1588 (JLCPCB catalogue data via partslib search: Basic part).'

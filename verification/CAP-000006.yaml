@@ -1,0 +1,76 @@
+ipn: CAP-000006
+checked: 2026-12-25
+method: 'datasheet-check: claude-code (claude-haiku-5-5) extracts, partslib compares'
+model: claude-code (claude-haiku-5-5)
+datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL10A225KO8NNNC_C23630.pdf
+datasheet_sha256: 96baebe4bd0ce363e87be28b5b003f511f1502e084a6fc4f02333ded56c808f6
+tolerances_mm:
+  pad: 0.25
+  pitch: 0.02
+checks:
+- name: datasheet covers the MPN
+  outcome: pass
+  detail: CL10A225KO8NNNC
+  page: 4
+  quote: 'Part Numbering System: "CL = Multi layer Ceramic Capacitors"; "10 = 0603(1608)"; "A = X5R"; "K = ±10%"; "O = 16V"; "8 = 0.80mm"; "N = Normal Product Ni / Cu / Ni barrier / Sn 100%". Decoded CL10A225KO8NNNC: size 0603, X5R, 225 = 22×10^5 pF = 2.2µF, ±10%, 16V, 0.80 mm thickness, Ni/Cu/Ni barrier/Sn 100% termination, cardboard tape 7" reel. The datasheet is a series catalogue; this part is covered by the series code/size/dielectric/value/tolerance/voltage decoding, not by an individually listed row.'
+  counts: true
+- name: value capacitance_f
+  outcome: pass
+  detail: 2.2u matches '2.2µF'
+  page: 4
+  quote: Capacitance expressed in pF. 2 significant digits plus number of zeros. example) 106 = 10×10^6 = 10000000pF. (Decoding of "225" = 22×10^5 pF = 2.2µF is derived from this rule; the catalogue does not print 2.2µF for this code.)
+  counts: true
+- name: value tolerance_pct
+  outcome: pass
+  detail: 10 matches '±10%'
+  page: 4
+  quote: K = ±10%
+  counts: true
+- name: value voltage_v
+  outcome: pass
+  detail: 16 matches '16V'
+  page: 4
+  quote: O = 16V
+  counts: true
+- name: value dielectric
+  outcome: pass
+  detail: X5R matches 'X5R'
+  page: 4
+  quote: Class II ... A = X5R
+  counts: true
+- name: value package
+  outcome: pass
+  detail: 0603 matches '0603(1608)'
+  page: 4
+  quote: 10 = 0603(1608)
+  counts: true
+- name: package fit terminal count
+  outcome: pass
+  detail: 2 terminals on 2 edge pads
+  page: 6
+  quote: Size Code 10 | EIA 0603 | L 1.60±0.10 | W 0.80±0.10 | T 0.50+0.0/-0.1(*) (code 5) and 0.80±0.10 (code 8) | BW 0.30±0.20
+  counts: true
+- name: package fit terminal tips
+  outcome: pass
+  detail: pad 1 outer edge 1.225 mm from centre, terminal tip at most 0.850 mm
+  page: 6
+  quote: Size Code 10 | EIA 0603 | L 1.60±0.10 | W 0.80±0.10 | T 0.50+0.0/-0.1(*) (code 5) and 0.80±0.10 (code 8) | BW 0.30±0.20
+  counts: true
+- name: package fit terminal contact
+  outcome: pass
+  detail: pad 1 inner edge 0.325 mm from centre, shortest terminal reaches in to 0.650 mm
+  page: 6
+  quote: Size Code 10 | EIA 0603 | L 1.60±0.10 | W 0.80±0.10 | T 0.50+0.0/-0.1(*) (code 5) and 0.80±0.10 (code 8) | BW 0.30±0.20
+  counts: true
+- name: package fit pad width
+  outcome: pass
+  detail: narrowest pad 1 is 0.950 mm across, terminals at least 0.7 mm wide
+  page: 6
+  quote: Size Code 10 | EIA 0603 | L 1.60±0.10 | W 0.80±0.10 | T 0.50+0.0/-0.1(*) (code 5) and 0.80±0.10 (code 8) | BW 0.30±0.20
+  counts: true
+- name: footprint
+  outcome: unknown
+  detail: the datasheet gives no recommended land pattern
+  page: null
+  quote: ''
+  counts: false

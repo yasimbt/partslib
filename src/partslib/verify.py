@@ -49,7 +49,7 @@ SYSTEM = (
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["covers_part", "covers_part_page", "covers_part_quote", "values", "pins", "land_pattern"],
+    "required": ["covers_part", "covers_part_page", "covers_part_quote", "values", "pins", "land_pattern", "package"],
     "properties": {
         "covers_part": {"type": "boolean", "description": "Does this datasheet cover the exact manufacturer part number asked about?"},
         "covers_part_page": {"type": "integer"},
@@ -113,6 +113,33 @@ SCHEMA = {
                 "notes": {"type": "string"},
             },
         },
+        "package": {
+            "type": "object",
+            "additionalProperties": False,
+            "description": "The package's own mechanical dimensions, from its outline drawing, in millimetres. "
+                           "Where only a nominal is given, use it as both min and max.",
+            "required": ["stated", "page", "quote", "terminal_count", "lead_span_min_mm", "lead_span_max_mm",
+                         "lead_span_2_stated", "lead_span_2_min_mm", "lead_span_2_max_mm",
+                         "terminal_length_min_mm", "terminal_length_max_mm", "terminal_width_min_mm", "terminal_width_max_mm",
+                         "pitch_stated", "pitch_mm"],
+            "properties": {
+                "stated": {"type": "boolean", "description": "Does the datasheet give this package's outline dimensions?"},
+                "page": {"type": "integer"},
+                "quote": {"type": "string"},
+                "terminal_count": {"type": "integer", "description": "Terminals or leads on the package edges, not counting an exposed pad"},
+                "lead_span_min_mm": {"type": "number", "description": "Tip-to-tip span across two opposite rows of terminals: a chip's length L, a gull-wing package's overall width E including leads"},
+                "lead_span_max_mm": {"type": "number"},
+                "lead_span_2_stated": {"type": "boolean", "description": "Four-sided packages only: is the span across the other pair of rows different and given?"},
+                "lead_span_2_min_mm": {"type": "number"},
+                "lead_span_2_max_mm": {"type": "number"},
+                "terminal_length_min_mm": {"type": "number", "description": "Length of each terminal's solderable contact, measured inward from its tip: a chip's band width, a gull-wing lead's foot length L"},
+                "terminal_length_max_mm": {"type": "number"},
+                "terminal_width_min_mm": {"type": "number", "description": "Width of each terminal across the row: a chip's body width W, a lead's width b"},
+                "terminal_width_max_mm": {"type": "number"},
+                "pitch_stated": {"type": "boolean"},
+                "pitch_mm": {"type": "number", "description": "Multi-terminal packages: centre-to-centre distance between adjacent terminals in a row"},
+            },
+        },
     },
 }
 
@@ -128,6 +155,7 @@ class Check:
     detail: str
     page: int | None = None
     quote: str = ""
+    counts: bool = True  # False: an alternative test that was not needed, shown and recorded but not deciding
 
 
 @dataclass
@@ -141,7 +169,8 @@ class Result:
 
     @property
     def passed(self) -> bool:
-        return bool(self.checks) and all(c.outcome == "pass" for c in self.checks)
+        deciding = [c for c in self.checks if c.counts]
+        return bool(deciding) and all(c.outcome == "pass" for c in deciding)
 
 
 # --- Datasheet download ---------------------------------------------------------------------------
@@ -230,6 +259,11 @@ def _question(record, category: Category, pin_count: int) -> str:
         "4. The recommended land pattern (PCB pad layout) for this package, if the datasheet gives one: "
         "each distinct pad size in mm, and for two pads the centre-to-centre spacing or the edge-to-edge gap between them, "
         "whichever the datasheet states, or for more pins the pin pitch."
+    )
+    lines.append(
+        "5. The package's own outline dimensions, from its mechanical drawing, each as a min and max "
+        "(a nominal alone is both): the terminal count on its edges, the tip-to-tip lead span, each terminal's "
+        "contact length measured in from its tip and its width across the row, and for more than two terminals the pitch."
     )
     return "\n".join(lines)
 
@@ -383,7 +417,8 @@ def load_facts(path: Path) -> dict:
 # --- Comparing ------------------------------------------------------------------------------------
 
 def _clean(value: str) -> str:
-    return value.replace("±", "").replace("+/-", "").strip()
+    value = value.replace("±", "").replace("+/-", "").strip()
+    return re.sub(r"^DC\s*", "", value, flags=re.IGNORECASE)  # rated voltages are often written "DC 100V"
 
 
 def _loose(text: str) -> str:
@@ -462,6 +497,8 @@ def compare_footprint(pads: list[Pad], facts: dict) -> list[Check]:
              for p in land.get("pads", []) if isinstance(p, dict)]
     if not sizes:
         return [Check("footprint", "unknown", "the land pattern gives no pad sizes", page)]
+    if any(w <= 0 or count <= 0 for w, _l, count in sizes):
+        return [Check("footprint", "unknown", "the land pattern was read with a zero pad size or count", page)]
     numbered = len({p.number for p in pads})
     expected = sum(count for _w, _l, count in sizes)
     if expected not in (len(pads), numbered):
@@ -479,11 +516,17 @@ def compare_footprint(pads: list[Pad], facts: dict) -> list[Check]:
         if land.get("spacing_stated"):
             ours = math.dist((pads[0].x, pads[0].y), (pads[1].x, pads[1].y))
             theirs = float(land.get("center_spacing_mm", 0))
+            if theirs <= 0:
+                checks.append(Check("footprint pad spacing", "unknown", "the spacing was read as zero", page))
+                return checks
             outcome = "pass" if abs(ours - theirs) <= PAD_TOLERANCE_MM else "fail"
             checks.append(Check("footprint pad spacing", outcome, f"footprint {ours:.3f} mm, datasheet {theirs} mm", page))
         elif land.get("gap_stated"):
             ours = pad_gap(pads[0], pads[1])
             theirs = float(land.get("gap_mm", 0))
+            if theirs <= 0:
+                checks.append(Check("footprint pad gap", "unknown", "the gap was read as zero", page))
+                return checks
             outcome = "pass" if abs(ours - theirs) <= PAD_TOLERANCE_MM else "fail"
             checks.append(Check("footprint pad gap", outcome, f"footprint {ours:.3f} mm, datasheet {theirs} mm", page))
         else:
@@ -492,11 +535,125 @@ def compare_footprint(pads: list[Pad], facts: dict) -> list[Check]:
         distances = [math.dist((a.x, a.y), (b.x, b.y)) for i, a in enumerate(pads) for b in pads[i + 1:]]
         ours = min(d for d in distances if d > 0.01)
         theirs = float(land.get("pitch_mm", 0))
+        if theirs <= 0:
+            checks.append(Check("footprint pitch", "unknown", "the pitch was read as zero", page))
+            return checks
         outcome = "pass" if abs(ours - theirs) <= PITCH_TOLERANCE_MM else "fail"
         checks.append(Check("footprint pitch", outcome, f"footprint {ours:.3f} mm, datasheet {theirs} mm", page))
     else:
         checks.append(Check("footprint pitch", "unknown", "the datasheet does not give the pin pitch", page))
     return checks
+
+
+FIT_EPSILON_MM = 0.01  # rounding in datasheets and footprints
+
+
+@dataclass
+class RowPad:
+    pad: Pad
+    axis: str  # "x" or "y": the direction from the package centre out through this pad's row
+    centre: float  # distance of the pad's centre from the package centre along that axis
+    half_along: float  # half the pad's extent along the axis
+    across: float  # the pad's full extent across the row
+
+
+def _rows(pads: list[Pad]) -> tuple[list[RowPad], list[Pad]]:
+    """Sort pads into rows on the package edges, and pads that cross the centre (exposed pads)."""
+    cx = (min(p.x for p in pads) + max(p.x for p in pads)) / 2
+    cy = (min(p.y for p in pads) + max(p.y for p in pads)) / 2
+    rows, central = [], []
+    for pad in pads:
+        dx, dy = pad.x - cx, pad.y - cy
+        if abs(dx) >= abs(dy):
+            row = RowPad(pad, "x", abs(dx), pad.size_x / 2, pad.size_y)
+        else:
+            row = RowPad(pad, "y", abs(dy), pad.size_y / 2, pad.size_x)
+        (central.append(pad) if row.centre - row.half_along <= 0 else rows.append(row))
+    return rows, central
+
+
+def compare_package_fit(pads: list[Pad], facts: dict) -> list[Check]:
+    """Do the package's terminals land on the footprint's pads at its worst-case tolerances?"""
+    pkg = facts.get("package") or {}
+    if not pkg.get("stated"):
+        return [Check("package fit", "unknown", "the datasheet gives no package dimensions")]
+    page, quote = pkg.get("page"), pkg.get("quote", "")
+
+    def span(prefix):
+        return float(pkg.get(f"{prefix}_min_mm", 0)), float(pkg.get(f"{prefix}_max_mm", 0))
+
+    spans = {"lead span": span("lead_span"), "terminal length": span("terminal_length"), "terminal width": span("terminal_width")}
+    if pkg.get("lead_span_2_stated"):
+        spans["second lead span"] = span("lead_span_2")
+    for name, (low, high) in spans.items():
+        if low <= 0 or high <= 0 or low > high:
+            return [Check("package fit", "unknown", f"the {name} was read as {low}–{high} mm, which cannot be used", page, quote)]
+    if not pads:
+        return [Check("package fit", "unknown", "the footprint has no pads")]
+    rows, central = _rows(pads)
+    if not rows:
+        return [Check("package fit", "unknown", "the footprint's pads are not in rows on the package edges", page, quote)]
+    near_edge = {axis: max((r.centre for r in rows if r.axis == axis), default=0) for axis in ("x", "y")}
+    if any(r.centre < near_edge[r.axis] * 0.8 for r in rows):
+        return [Check("package fit", "unknown", "some pads are neither on a package edge nor across its centre, so the fit cannot be checked", page, quote)]
+
+    span_for = {axis: spans["lead span"] for axis in ("x", "y")}
+    if "second lead span" in spans and near_edge["x"] and near_edge["y"]:
+        wide, narrow = sorted((spans["lead span"], spans["second lead span"]), key=lambda s: s[1], reverse=True)
+        outer = "x" if near_edge["x"] >= near_edge["y"] else "y"
+        span_for = {outer: wide, ("y" if outer == "x" else "x"): narrow}
+    (t_min, _t_max), (w_min, _w_max) = spans["terminal length"], spans["terminal width"]
+    note = f"; pads {', '.join(sorted({p.number for p in central}))} cross the centre and are not part of the fit" if central else ""
+    checks = []
+
+    count, numbered = int(pkg.get("terminal_count", 0)), len({r.pad.number for r in rows})
+    if count <= 0:
+        checks.append(Check("package fit terminal count", "unknown", "the terminal count was read as zero", page, quote))
+    elif count in (len(rows), numbered):
+        checks.append(Check("package fit terminal count", "pass", f"{count} terminals on {numbered} edge pads", page, quote))
+    else:
+        checks.append(Check("package fit terminal count", "fail", f"datasheet {count} terminals, footprint {len(rows)} edge pads", page, quote))
+
+    # The tip: at the largest span no terminal reaches past its pad's outer edge.
+    tip = min(rows, key=lambda r: r.centre + r.half_along - span_for[r.axis][1] / 2)
+    margin = tip.centre + tip.half_along - span_for[tip.axis][1] / 2
+    checks.append(Check("package fit terminal tips", "pass" if margin >= -FIT_EPSILON_MM else "fail",
+                        f"pad {tip.pad.number} outer edge {tip.centre + tip.half_along:.3f} mm from centre, terminal tip at most "
+                        f"{span_for[tip.axis][1] / 2:.3f} mm{note}", page, quote))
+    # The inner end: the shortest terminal at the smallest span still lies wholly on its pad.
+    heel = max(rows, key=lambda r: (r.centre - r.half_along) - (span_for[r.axis][0] / 2 - t_min))
+    inner = span_for[heel.axis][0] / 2 - t_min
+    margin = inner - (heel.centre - heel.half_along)
+    checks.append(Check("package fit terminal contact", "pass" if margin >= -FIT_EPSILON_MM else "fail",
+                        f"pad {heel.pad.number} inner edge {heel.centre - heel.half_along:.3f} mm from centre, shortest terminal "
+                        f"reaches in to {inner:.3f} mm", page, quote))
+    narrowest = min(rows, key=lambda r: r.across)
+    checks.append(Check("package fit pad width", "pass" if narrowest.across >= w_min - FIT_EPSILON_MM else "fail",
+                        f"narrowest pad {narrowest.pad.number} is {narrowest.across:.3f} mm across, terminals at least {w_min} mm wide",
+                        page, quote))
+    if len(rows) > 2:
+        if not pkg.get("pitch_stated") or float(pkg.get("pitch_mm", 0)) <= 0:
+            checks.append(Check("package fit pitch", "unknown", "the datasheet does not give the terminal pitch", page, quote))
+        else:
+            theirs = float(pkg["pitch_mm"])
+            ours = min(math.dist((a.pad.x, a.pad.y), (b.pad.x, b.pad.y))
+                       for i, a in enumerate(rows) for b in rows[i + 1:]
+                       if a.axis == b.axis and math.dist((a.pad.x, a.pad.y), (b.pad.x, b.pad.y)) > 0.01) if numbered > 2 else 0
+            outcome = "pass" if abs(ours - theirs) <= PITCH_TOLERANCE_MM else "fail"
+            checks.append(Check("package fit pitch", outcome, f"footprint {ours:.3f} mm, datasheet {theirs} mm", page, quote))
+    return checks
+
+
+def footprint_checks(pads: list[Pad], facts: dict) -> list[Check]:
+    """The footprint passes if it matches the recommended land pattern or if the package fits it.
+    Both are shown and recorded; when one passes, the other is marked as not needed."""
+    land, fit = compare_footprint(pads, facts), compare_package_fit(pads, facts)
+    for winner, other in ((land, fit), (fit, land)):
+        if winner and all(c.outcome == "pass" for c in winner):
+            for check in other:
+                check.counts = False
+            return winner + other
+    return land + fit
 
 
 # --- The whole check ------------------------------------------------------------------------------
@@ -570,7 +727,7 @@ def verify(root: Path, ipn: str, client=None, release: bool = True, model: str =
     pin_check = compare_pins(pins, facts)
     if pin_check:
         result.checks.append(pin_check)
-    result.checks += compare_footprint(pads, facts)
+    result.checks += footprint_checks(pads, facts)
 
     if release and result.passed:
         evidence_path = f"verification/{ipn}.yaml"

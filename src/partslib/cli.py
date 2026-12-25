@@ -244,7 +244,8 @@ def _run_verify(args: argparse.Namespace) -> int:
         print(f"{ipn}: {verdict} (read by {result.model})")
         for check in result.checks:
             page = f" p.{check.page}" if check.page else ""
-            print(f"    {check.outcome:7} {check.name}: {check.detail}{page}")
+            needed = "" if check.counts else " (not needed)"
+            print(f"    {check.outcome:7} {check.name}: {check.detail}{page}{needed}")
         released += bool(result.released)
         needs_you += not result.passed
     print(f"{released} released, {needs_you} need you")

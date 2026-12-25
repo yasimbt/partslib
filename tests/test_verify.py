@@ -21,6 +21,18 @@ from test_edit import commits, git, last_commit_files, make_draft, repo  # noqa:
 PDF = b"%PDF-1.7 fake datasheet"
 
 
+def package(**overrides) -> dict:
+    """The fixture resistor's 0603 outline: L 1.6±0.1, W 0.8±0.1, terminals 0.2–0.5 mm."""
+    base = {"stated": True, "page": 4, "quote": "L 1.60±0.10", "terminal_count": 2,
+            "lead_span_min_mm": 1.5, "lead_span_max_mm": 1.7,
+            "lead_span_2_stated": False, "lead_span_2_min_mm": 0, "lead_span_2_max_mm": 0,
+            "terminal_length_min_mm": 0.2, "terminal_length_max_mm": 0.5,
+            "terminal_width_min_mm": 0.7, "terminal_width_max_mm": 0.9,
+            "pitch_stated": False, "pitch_mm": 0}
+    base.update(overrides)
+    return base
+
+
 def facts(**overrides) -> dict:
     """What a correct reading of the fixture resistor's datasheet would return."""
     base = {
@@ -37,6 +49,7 @@ def facts(**overrides) -> dict:
         "land_pattern": {"stated": True, "page": 5, "pads": [{"count": 2, "width_mm": 0.9, "length_mm": 0.9}],
                          "spacing_stated": True, "center_spacing_mm": 1.6, "gap_stated": False, "gap_mm": 0,
                          "pitch_stated": False, "pitch_mm": 0, "notes": ""},
+        "package": package(),
     }
     base.update(overrides)
     return base
@@ -122,9 +135,22 @@ def test_a_value_the_datasheet_does_not_state_is_unknown_and_blocks_release(draf
     assert outcomes(result)["value power_w"] == "unknown" and not result.released
 
 
-def test_no_land_pattern_means_the_footprint_cannot_be_confirmed(draft):
+def test_no_land_pattern_and_no_package_means_the_footprint_cannot_be_confirmed(draft):
+    result = verify.verify(draft, "RES-000123", client=FakeClaude(facts(
+        land_pattern={**facts()["land_pattern"], "stated": False}, package=package(stated=False))))
+    assert outcomes(result)["footprint"] == "unknown" and outcomes(result)["package fit"] == "unknown"
+    assert not result.released
+
+
+def test_without_a_land_pattern_a_package_that_fits_releases_the_footprint(draft):
     result = verify.verify(draft, "RES-000123", client=FakeClaude(facts(land_pattern={**facts()["land_pattern"], "stated": False})))
-    assert outcomes(result)["footprint"] == "unknown" and not result.released
+    assert result.released
+    by_name = {c.name: c for c in result.checks}
+    assert by_name["footprint"].outcome == "unknown" and not by_name["footprint"].counts  # shown, not deciding
+    assert all(by_name[n].outcome == "pass" and by_name[n].counts for n in
+               ("package fit terminal count", "package fit terminal tips", "package fit terminal contact", "package fit pad width"))
+    evidence = yaml.safe_load((draft / "verification/RES-000123.yaml").read_text(encoding="utf-8"))
+    assert {c["name"]: c["counts"] for c in evidence["checks"]}["footprint"] is False
 
 
 @pytest.mark.parametrize("change, check", [
@@ -133,7 +159,8 @@ def test_no_land_pattern_means_the_footprint_cannot_be_confirmed(draft):
     ({"pads": [{"count": 3, "width_mm": 0.9, "length_mm": 0.9}]}, "footprint pad count"),
 ])
 def test_a_footprint_that_differs_from_the_land_pattern_is_a_mismatch(draft, change, check):
-    result = verify.verify(draft, "RES-000123", client=FakeClaude(facts(land_pattern={**facts()["land_pattern"], **change})))
+    result = verify.verify(draft, "RES-000123", client=FakeClaude(facts(
+        land_pattern={**facts()["land_pattern"], **change}, package=package(stated=False))))
     assert outcomes(result)[check] == "fail" and not result.released
 
 
@@ -420,3 +447,86 @@ def test_cli_reader_claude_code(draft, claude_code, capsys, monkeypatch):
     assert "released (read by claude-code (claude-haiku-5-5))" in capsys.readouterr().out
     command = claude_code.calls[0][0]
     assert Path(command[command.index("--add-dir") + 1]).is_absolute()
+
+
+# --- Package fit: do the terminals land on the pads? ------------------------------------------------
+
+def chip_pads(centre: float, along: float, across: float) -> list:
+    return [verify.Pad("1", -centre, 0, min(along, across), max(along, across), along, across),
+            verify.Pad("2", centre, 0, min(along, across), max(along, across), along, across)]
+
+
+def fit(pads, **change) -> dict[str, str]:
+    return {c.name: c.outcome for c in verify.compare_package_fit(pads, {"package": package(**change)})}
+
+
+def test_a_0603_package_fits_kicads_0603_footprint():
+    assert set(fit(chip_pads(0.775, 0.9, 0.95)).values()) == {"pass"}
+
+
+@pytest.mark.parametrize("pads, check", [
+    (chip_pads(0.48, 0.56, 0.62), "package fit terminal tips"),     # an 0402 footprint: the 0603's tips overhang
+    (chip_pads(1.4, 1.15, 1.8), "package fit terminal contact"),    # a 1206 footprint: short terminals miss the pads
+    (chip_pads(0.775, 0.9, 0.5), "package fit pad width"),          # pads narrower than the terminals
+])
+def test_a_package_that_does_not_fit_is_a_mismatch(pads, check):
+    assert fit(pads)[check] == "fail"
+
+
+def test_a_package_dimension_read_as_zero_is_unknown_not_a_mismatch():
+    assert fit(chip_pads(0.775, 0.9, 0.95), terminal_length_min_mm=0) == {"package fit": "unknown"}
+    assert fit(chip_pads(0.775, 0.9, 0.95), lead_span_min_mm=1.8) == {"package fit": "unknown"}  # min above max
+
+
+def test_a_wrong_terminal_count_is_a_mismatch():
+    assert fit(chip_pads(0.775, 0.9, 0.95), terminal_count=3)["package fit terminal count"] == "fail"
+
+
+def qfp_pads(count_per_side: int, pitch: float, centre: float, along: float, across: float, exposed: bool = False) -> list:
+    pads, n = [], 1
+    offsets = [(i - (count_per_side - 1) / 2) * pitch for i in range(count_per_side)]
+    for side in range(4):
+        for o in offsets:
+            x, y = [(-centre, o), (o, centre), (centre, -o), (-o, -centre)][side]
+            sx, sy = (along, across) if side in (0, 2) else (across, along)
+            pads.append(verify.Pad(str(n), x, y, min(along, across), max(along, across), sx, sy))
+            n += 1
+    if exposed:
+        pads.append(verify.Pad(str(n), 0, 0, 5, 5, 5, 5))
+    return pads
+
+
+LQFP64 = dict(terminal_count=64, lead_span_min_mm=11.8, lead_span_max_mm=12.2, terminal_length_min_mm=0.45,
+              terminal_length_max_mm=0.75, terminal_width_min_mm=0.17, terminal_width_max_mm=0.27, pitch_stated=True, pitch_mm=0.5)
+
+
+def test_an_lqfp_fits_its_ipc_footprint_even_with_longer_pads_than_the_manufacturers():
+    assert set(fit(qfp_pads(16, 0.5, 5.675, 1.55, 0.3), **LQFP64).values()) == {"pass"}
+
+
+def test_the_wrong_pitch_is_a_mismatch():
+    assert fit(qfp_pads(16, 0.4, 5.675, 1.55, 0.3), **LQFP64)["package fit pitch"] == "fail"
+
+
+def test_an_exposed_pad_is_left_out_of_the_fit_and_named():
+    checks = verify.compare_package_fit(qfp_pads(16, 0.5, 5.675, 1.55, 0.3, exposed=True), {"package": package(**LQFP64)})
+    assert {c.outcome for c in checks} == {"pass"}
+    assert any("pads 65 cross the centre" in c.detail for c in checks)
+
+
+def test_when_neither_test_passes_both_decide_and_nothing_is_released(draft):
+    result = verify.verify(draft, "RES-000123", client=FakeClaude(facts(
+        land_pattern={**facts()["land_pattern"], "center_spacing_mm": 2.5}, package=package(lead_span_max_mm=3.0))))
+    assert not result.released and all(c.counts for c in result.checks)
+
+
+def test_a_land_pad_size_read_as_zero_is_unknown_not_a_mismatch():
+    land = {**facts()["land_pattern"], "pads": [{"count": 2, "width_mm": 0.0, "length_mm": 1.65}]}
+    checks = verify.compare_footprint(chip_pads(0.95, 1.0, 1.45), {"land_pattern": land})
+    assert [(c.name, c.outcome) for c in checks] == [("footprint", "unknown")]
+
+
+def test_a_dc_rated_voltage_matches(draft):
+    stated = [dict(v, value="DC 75V") if v["param"] == "voltage_v" else v for v in facts()["values"]]
+    result = verify.verify(draft, "RES-000123", client=FakeClaude(facts(values=stated)), release=False)
+    assert outcomes(result)["value voltage_v"] == "pass"
